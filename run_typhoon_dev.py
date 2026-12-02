@@ -1,0 +1,90 @@
+"""Run the frozen v1 development conversations on the official Typhoon GGUF."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+from run_dev import ROOT, digest
+
+MODEL = "hf.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf:Q4_K_M"
+WEIGHTS_SHA = "b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511"
+OPTIONS = {"temperature": 0, "seed": 17, "num_ctx": 4096, "num_predict": 160}
+LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def api(path, body=None):
+    payload = None if body is None else json.dumps(body, ensure_ascii=False).encode()
+    req = urllib.request.Request("http://127.0.0.1:11434/api/" + path, data=payload,
+                                 headers={"Content-Type": "application/json"})
+    with LOCAL.open(req, timeout=240) as response:
+        return json.load(response)
+
+
+def messages_for(case, instruction, catalog):
+    context = instruction + "\nแค็ตตาล็อกสมมติ\n" + json.dumps(
+        catalog, ensure_ascii=False, separators=(",", ":")
+    ) + "\n\n"
+    messages = [dict(message) for message in case["messages"]]
+    messages[0]["content"] = context + messages[0]["content"]
+    return messages
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pull", action="store_true", help="Download the official GGUF with Ollama")
+    args = parser.parse_args()
+    if args.pull:
+        subprocess.run(["ollama", "pull", MODEL], check=True)
+    details = api("show", {"model": MODEL})
+    if WEIGHTS_SHA not in details.get("modelfile", ""):
+        raise ValueError("The installed model does not reference the expected official weights")
+    template = details.get("template", "")
+    if "<|im_start|>" not in template or "<|im_end|>" not in template:
+        raise ValueError("Expected a Qwen chat template")
+    paths = [ROOT / p for p in ("prompts/v1.txt", "data/catalog.json", "data/dev/inputs.json")]
+    prompt, catalog, inputs = paths
+    settings = {"model": MODEL, "model_sha256": WEIGHTS_SHA, "options": OPTIONS,
+                "ollama": api("version")["version"], "template_sha256": hashlib.sha256(template.encode()).hexdigest(),
+                "prompt_sha256": digest(prompt), "catalog_sha256": digest(catalog), "dev_sha256": digest(inputs)}
+    instruction = prompt.read_text(encoding="utf-8").strip()
+    products = json.loads(catalog.read_text(encoding="utf-8"))
+    cases = json.loads(inputs.read_text(encoding="utf-8"))
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    output = ROOT / "results" / f"typhoon-dev-v1-{stamp}.jsonl"
+    print(output, flush=True)
+    with output.open("x", encoding="utf-8", newline="\n") as stream:
+        for case in cases:
+            body = {"model": MODEL, "stream": False, "options": OPTIONS,
+                    "messages": messages_for(case, instruction, products)}
+            row = {"id": case["id"], "config": settings}
+            started = time.perf_counter()
+            try:
+                result = api("chat", body)
+                row["reply"] = result["message"]["content"]
+                row["done_reason"] = result.get("done_reason")
+                row["load_ms"] = result.get("load_duration", 0) / 1e6
+            except (OSError, ValueError, KeyError) as exc:
+                row["error"] = str(exc)
+            row["elapsed_ms"] = round((time.perf_counter() - started) * 1000)
+            try:
+                loaded = api("ps")["models"]
+                row["resident_vram_bytes"] = next((m.get("size_vram") for m in loaded
+                                                     if MODEL.lower() == m["name"].lower()), None)
+            except (OSError, ValueError, KeyError):
+                row["resident_vram_bytes"] = None
+            stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+            stream.flush()
+            print(case["id"], "error" if "error" in row else "generated", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"Typhoon preflight failed: {exc}")
