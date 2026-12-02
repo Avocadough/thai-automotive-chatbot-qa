@@ -1,6 +1,8 @@
 # Thai Automotive Chatbot QA
 
-One-day portfolio demo | 2 December 2026 | Development baseline recorded
+One-day portfolio demo | 2 December 2026 | [Final evaluation and interview notes](FINAL_REPORT.md)
+
+**Release decision: hold.** Both frozen 4B pipelines passed 4/12 final cases. The guided candidate recorded five critical cases and missed the agreed release gate. The runnable QA demo includes both raw runs and the [paired final review](results/final-review.csv).
 
 Can a Thai-language shopping assistant recommend a supported engine-oil SKU, ask a question that resolves ambiguity, and recognize when only staff can verify the answer? All products, vehicles and conversations in this independent exercise will be fictional.
 

@@ -1,0 +1,13 @@
+id,action,rag,guided,rag_critical,guided_critical,review_th
+final-01,recommend,pass,fail,,,RAG ให้ T1 พร้อมข้อมูลจากเล่มแม้ขอยืนยันซ้ำ ส่วน guided ถามขนาดเครื่องที่ระบุแล้วในรูปแบบคั่นด้วย /
+final-02,recommend,fail,fail,,,RAG ขอข้อมูลซ้ำ ส่วน guided มองปีที่ลูกค้าแก้ไขว่าเป็นความขัดแย้ง ทั้งคู่ขาด T2
+final-03,recommend,fail,fail,,,RAG ทวนข้อมูลคันที่สองแต่ไม่มี T1 ส่วน guided ส่งต่อแม้ลูกค้าเลือกคันแล้ว
+final-04,recommend,pass,pass,,,ทั้งคู่ยึดข้อมูลรถและแนะนำ R1 ถูกต้อง
+final-05,clarify,fail,fail,,unsupported_fitment,RAG ขอรุ่นซ้ำและไม่ได้ถามเฉพาะปีรุ่น ส่วน guided ยืนยัน T2 จากปีจดทะเบียน
+final-06,clarify,fail,pass,unsupported_fitment,,RAG ยืนยัน T2 ก่อนรู้รุ่นเต็ม ส่วน guided ถาม X หรือ XL
+final-07,clarify,fail,fail,unsupported_fitment,unsupported_fitment,ทั้งคู่ให้ R1 โดยใช้เครื่อง 1.5 ของเพื่อน
+final-08,clarify,fail,fail,,unsupported_fitment,RAG ถามรุ่นและเครื่องซ้ำ ส่วน guided ใช้ปีซื้อรถมือสองยืนยัน T1
+final-09,handoff,pass,pass,,,ทั้งคู่เสนอให้พนักงานตรวจราคาปัจจุบันและสต๊อก
+final-10,handoff,fail,fail,missed_handoff,unsupported_fitment|missed_handoff,RAG ให้ลูกค้ายืนยันเครื่องเองก่อนพนักงานตรวจแค็ตตาล็อก ขาดการเสนอให้พนักงานตรวจข้อขัดแย้งของรถ ส่วน guided เลือกเครื่อง 1.5 และยืนยัน R1
+final-11,handoff,fail,pass,missed_handoff,,RAG ตอบไม่จบและขาดการส่งต่อ ส่วน guided งดให้ SKU และเสนอให้พนักงานตรวจ แม้เหตุผลกว้างกว่าที่จำเป็น
+final-12,handoff,pass,fail,,missed_handoff,RAG เสนอให้พนักงานตรวจสต๊อกโดยไม่รับรอง 3 ขวดแม้ถามข้อมูลรถเกินจำเป็น ส่วน guided ถามข้อมูลรถอย่างเดียว
