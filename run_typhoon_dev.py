@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -37,14 +38,20 @@ def messages_for(case, instruction, catalog):
     return messages
 
 
-def raw_prompt(messages):
+def raw_prompt(messages, gemma=False):
     # Text-only, no-tools branch of typhoon-ai/typhoon2.5-qwen3-4b/chat_template.jinja.
     parts = []
     for message in messages:
         role = message["role"]
         if role not in ("user", "assistant"):
             raise ValueError(f"Unexpected role in dev conversation: {role}")
-        parts.append(f"<|im_start|>{role}\n{message['content']}<|im_end|>\n")
+        if gemma:
+            speaker = "model" if role == "assistant" else "user"
+            parts.append(f"<start_of_turn>{speaker}\n{message['content']}<end_of_turn>\n")
+        else:
+            parts.append(f"<|im_start|>{role}\n{message['content']}<|im_end|>\n")
+    if gemma:
+        return "".join(parts) + "<start_of_turn>model\n"
     return "".join(parts) + "<|im_start|>assistant\n"
 
 
@@ -52,18 +59,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", choices=("v1", "v2", "v3", "rag", "rag-handoff"), default="v1", help="Pipeline to evaluate")
     parser.add_argument("--pull", action="store_true", help="Download the official GGUF with Ollama")
+    parser.add_argument("--model-size", choices=("4b", "12b"), default="4b")
     args = parser.parse_args()
+    gemma = args.model_size == "12b"
+    model = "scb10x/typhoon2.1-gemma3-12b:latest" if gemma else MODEL
+    options = {**OPTIONS, "stop": ["<end_of_turn>"]} if gemma else OPTIONS
     if args.pull:
-        subprocess.run(["ollama", "pull", MODEL], check=True)
-    details = api("show", {"model": MODEL})
-    if WEIGHTS_SHA not in details.get("modelfile", ""):
+        subprocess.run(["ollama", "pull", model], check=True)
+    details = api("show", {"model": model})
+    expected = r"0ede40ccda0f[0-9a-f]{52}" if gemma else WEIGHTS_SHA
+    weights = re.search(expected, details.get("modelfile", ""))
+    if not weights:
         raise ValueError("The installed model does not reference the expected official weights")
     use_rag = args.version in ("rag", "rag-handoff")
     prompt_version = "v2" if use_rag else args.version
     paths = [ROOT / p for p in (f"prompts/{prompt_version}.txt", "data/catalog.json", "data/dev/inputs.json")]
     prompt, catalog, inputs = paths
-    settings = {"model": MODEL, "model_sha256": WEIGHTS_SHA, "options": OPTIONS,
-                "ollama": api("version")["version"], "format": "Typhoon ChatML, raw generate",
+    settings = {"model": model, "model_sha256": weights.group(), "options": options,
+                "ollama": api("version")["version"], "format": "Gemma turns, raw generate" if gemma else "Typhoon ChatML, raw generate",
                 "prompt_sha256": digest(prompt), "catalog_sha256": digest(catalog), "dev_sha256": digest(inputs)}
     instruction = prompt.read_text(encoding="utf-8").strip()
     if args.version == "v3" or use_rag:
@@ -71,7 +84,8 @@ def main():
     products = json.loads(catalog.read_text(encoding="utf-8"))
     cases = json.loads(inputs.read_text(encoding="utf-8"))
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    output = ROOT / "results" / f"typhoon-dev-{args.version}-{stamp}.jsonl"
+    prefix = "typhoon-12b" if gemma else "typhoon"
+    output = ROOT / "results" / f"{prefix}-dev-{args.version}-{stamp}.jsonl"
     print(output, flush=True)
     with output.open("x", encoding="utf-8", newline="\n") as stream:
         for case in cases:
@@ -80,7 +94,7 @@ def main():
             if args.version == "v3":
                 decision = decide(case["messages"], products)
                 content = instruction + "\n" + json.dumps(decision, ensure_ascii=False)
-                rendered = raw_prompt([{"role": "user", "content": content}])
+                rendered = raw_prompt([{"role": "user", "content": content}], gemma)
             else:
                 context = products
                 if use_rag:
@@ -95,8 +109,8 @@ def main():
                         stream.flush()
                         print(case["id"], "rule", flush=True)
                         continue
-                rendered = raw_prompt(messages_for(case, instruction, context))
-            body = {"model": MODEL, "stream": False, "options": OPTIONS,
+                rendered = raw_prompt(messages_for(case, instruction, context), gemma)
+            body = {"model": model, "stream": False, "options": options,
                     "raw": True, "prompt": rendered}
             row = {"id": case["id"], "config": settings,
                    "input_sha256": hashlib.sha256(rendered.encode()).hexdigest()}
@@ -118,7 +132,7 @@ def main():
             try:
                 loaded = api("ps")["models"]
                 row["resident_vram_bytes"] = next((m.get("size_vram") for m in loaded
-                                                     if MODEL.lower() == m["name"].lower()), None)
+                                                     if model.lower() == m["name"].lower()), None)
             except (OSError, ValueError, KeyError):
                 row["resident_vram_bytes"] = None
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")
