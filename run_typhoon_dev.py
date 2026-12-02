@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 
 from run_dev import ROOT, digest
+from fitment import decide
 
 MODEL = "hf.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf:Q4_K_M"
 WEIGHTS_SHA = "b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511"
@@ -49,7 +50,7 @@ def raw_prompt(messages):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("v1", "v2"), default="v1", help="Prompt to evaluate")
+    parser.add_argument("--version", choices=("v1", "v2", "v3"), default="v1", help="Pipeline to evaluate")
     parser.add_argument("--pull", action="store_true", help="Download the official GGUF with Ollama")
     args = parser.parse_args()
     if args.pull:
@@ -70,11 +71,20 @@ def main():
     print(output, flush=True)
     with output.open("x", encoding="utf-8", newline="\n") as stream:
         for case in cases:
-            rendered = raw_prompt(messages_for(case, instruction, products))
+            decision = None
+            if args.version == "v3":
+                decision = decide(case["messages"], products)
+                content = instruction + "\n" + json.dumps(decision, ensure_ascii=False)
+                rendered = raw_prompt([{"role": "user", "content": content}])
+            else:
+                rendered = raw_prompt(messages_for(case, instruction, products))
             body = {"model": MODEL, "stream": False, "options": OPTIONS,
                     "raw": True, "prompt": rendered}
             row = {"id": case["id"], "config": settings,
                    "input_sha256": hashlib.sha256(rendered.encode()).hexdigest()}
+            if decision is not None:
+                row["decision"] = decision
+                settings["fitment_sha256"] = digest(ROOT / "fitment.py")
             started = time.perf_counter()
             try:
                 result = api("generate", body)

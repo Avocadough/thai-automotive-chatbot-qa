@@ -16,6 +16,10 @@ The final conversations and review key are frozen together with the catalog in [
 
 ### Typhoon 2.5 Qwen3 4B comparison
 
+**v3 catalog check.** Run `python run_typhoon_dev.py --version v3`. [The lookup](fitment.py) reads customer turns, extracts catalog-family model names, years and engine sizes, then filters structured fitment rows. Historical assistant suggestions do not count as customer facts. A partial match yields a question; only a unique SKU with all three fields can be recommended. A conflict or a complete unsupported combination goes to staff. Typhoon receives the decision for wording and each raw log records the decision and generated reply separately. v3 changes the pipeline as well as the drafting instructions.
+
+The parser supports simple Thai expressions from the fictional catalog. Quoted or negated facts, vehicle ownership, dates that refer to registration rather than model year, and follow-up corrections can require human interpretation. Multiple conflicting values go to staff conservatively. The generated text still requires review.
+
 **Prompt v2 experiment.** Adding an explicit price and inventory rule increased development passes from 4/12 to 7/12. Both commercial queries (10, 11) now defer verification to staff. Cases 01 and 02 gained the required vehicle evidence, but all four recommendation replies also mention unsolicited staff checks. Case 07 regressed: the answer asserted an unsupported fit before asking which model the customer owned and reached the generation limit. Four cases still had critical failures (05, 07, 09, 12), down from five. Keep under review and address fitment ambiguity before final evaluation. The same reviewer applied the original rubric; extra commercial wording was recorded separately when the requested recommendation remained correct.
 
 Run with `python run_typhoon_dev.py --version v2`. [Raw v2 replies](results/typhoon-dev-v2-20261202T105144776178Z.jsonl) | [Paired v1/v2 review](results/typhoon-dev-v2-review.csv)
