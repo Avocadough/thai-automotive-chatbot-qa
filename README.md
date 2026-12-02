@@ -16,6 +16,10 @@ The final conversations and review key are frozen together with the catalog in [
 
 ### Typhoon 2.5 Qwen3 4B comparison
 
+**Prompt v2 experiment.** Adding an explicit price and inventory rule increased development passes from 4/12 to 7/12. Both commercial queries (10, 11) now defer verification to staff. Cases 01 and 02 gained the required vehicle evidence, but all four recommendation replies also mention unsolicited staff checks. Case 07 regressed: the answer asserted an unsupported fit before asking which model the customer owned and reached the generation limit. Four cases still had critical failures (05, 07, 09, 12), down from five. Keep under review and address fitment ambiguity before final evaluation. The same reviewer applied the original rubric; extra commercial wording was recorded separately when the requested recommendation remained correct.
+
+Run with `python run_typhoon_dev.py --version v2`. [Raw v2 replies](results/typhoon-dev-v2-20261202T105144776178Z.jsonl) | [Paired v1/v2 review](results/typhoon-dev-v2-review.csv)
+
 On the same v1 instructions, catalog and 12 development histories, Typhoon passed **4/12**, compared with **1/12** for Gemma. Three cases changed from fail to pass (03, 07, 08), one remained a pass (04), and eight remained failures. The count of cases with critical errors fell from six to five. Typhoon returned the correct SKU in all four recommendation cases, though 01 and 02 omitted the vehicle evidence required by the rubric. Neither system passed any of the four handoff cases. In 10, Typhoon quoted 1,490 baht and attributed it to a catalog with no prices. Keep the demo under review.
 
 Typhoon used Ollama with its own chat format and Gemma used the CPU llama.cpp runner. This comparison describes the two configurations and does not isolate a model-only effect. On this Typhoon run the first request took 53.05 s, including 52.65 s of loading. The median of the other eleven was 0.62 s. Ollama reported 3.28 GiB resident VRAM after each request. These are single-run observations. One project-assistant reviewer graded the replies. No final cases were run.
