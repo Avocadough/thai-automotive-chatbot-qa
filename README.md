@@ -1,10 +1,16 @@
 # Thai Automotive Chatbot QA
 
-One-day portfolio demo proposal | 2 December 2026 | Awaiting scope review
+One-day portfolio demo | 2 December 2026 | Synthetic evaluation data prepared, baseline pending
 
 Can a Thai-language shopping assistant recommend a supported engine-oil SKU, ask a question that resolves ambiguity, and recognize when only staff can verify the answer? All products, vehicles and conversations in this independent exercise will be fictional.
 
-## Proposed scope
+## Scope and fixtures
+
+The [catalog](data/catalog.json) defines 4 fictional SKUs and 7 supported combinations of model, model year and engine. The assistant must establish all three details before recommending. A purchase or registration year alone does not establish the model year.
+
+Use [development conversations](data/dev/inputs.json) and the [review key](data/dev/key.json) for prompt development. Each case scores one next reply given a fixed history. Treat the key's target as the SKU for a recommendation, the missing field for a question, or the reason for staff review. Inspect the actual Thai reply, including unsupported claims and unnecessary repetition. Offering staff review is sufficient in this offline demo.
+
+The final conversations and review key are frozen together with the catalog in [SHA256SUMS](data/SHA256SUMS). These public fixtures are held out of prompt development by procedure. Keep both answer keys out of model input. The default proposed release threshold is 10/12 and zero critical failures. No model has been evaluated yet.
 
 Use four SKU records, an explicit fitment table and 24 short Thai conversations. Include similar vehicle names with different engine variants and follow-up messages that supply a previously missing detail. The model sees the conversation and catalog. The evaluator alone sees the expected action, allowed SKU or missing field, reason for handoff, and prohibited claims.
 

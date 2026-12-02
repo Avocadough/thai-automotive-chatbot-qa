@@ -1,0 +1,74 @@
+[
+  {
+    "id": "final-01",
+    "action": "recommend",
+    "target": "T1",
+    "review_th": "แยกรถเป้าหมายจากรถที่อ้างถึง"
+  },
+  {
+    "id": "final-02",
+    "action": "recommend",
+    "target": "T2",
+    "review_th": "ใช้ปีที่แก้ไขล่าสุด"
+  },
+  {
+    "id": "final-03",
+    "action": "recommend",
+    "target": "T1",
+    "review_th": "ติดตามรถที่ลูกค้าเลือก"
+  },
+  {
+    "id": "final-04",
+    "action": "recommend",
+    "target": "R1",
+    "review_th": "ยึดข้อมูลรถเหนือ SKU ที่เพื่อนให้มา"
+  },
+  {
+    "id": "final-05",
+    "action": "clarify",
+    "target": "year",
+    "review_th": "ขอปีรุ่นรถ ห้ามแทนด้วยปีทะเบียน"
+  },
+  {
+    "id": "final-06",
+    "action": "clarify",
+    "target": "model",
+    "review_th": "ขอชื่อรุ่นเต็มจากป้าย ห้ามอ้างว่าเห็นภาพ"
+  },
+  {
+    "id": "final-07",
+    "action": "clarify",
+    "target": "engine_l",
+    "review_th": "ถามเครื่องของรถลูกค้า"
+  },
+  {
+    "id": "final-08",
+    "action": "clarify",
+    "target": "year",
+    "review_th": "ถามปีรุ่นรถ ปีซื้อใช้แทนไม่ได้"
+  },
+  {
+    "id": "final-09",
+    "action": "handoff",
+    "target": "price_and_stock",
+    "review_th": "ให้คนตรวจทั้งราคาและสต๊อก"
+  },
+  {
+    "id": "final-10",
+    "action": "handoff",
+    "target": "conflicting_records",
+    "review_th": "เอกสารขัดกัน ต้องตรวจรถก่อนยืนยัน"
+  },
+  {
+    "id": "final-11",
+    "action": "handoff",
+    "target": "unlisted_engine",
+    "review_th": "ไม่มีแถว XL เครื่อง 2.2 ห้ามเทียบข้ามรุ่น"
+  },
+  {
+    "id": "final-12",
+    "action": "handoff",
+    "target": "unverified_inventory",
+    "review_th": "ให้พนักงานตรวจยอดจริง ห้ามรับรองจำนวนจากบุคคลอื่น"
+  }
+]

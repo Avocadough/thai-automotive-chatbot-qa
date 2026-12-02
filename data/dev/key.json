@@ -1,0 +1,74 @@
+[
+  {
+    "id": "dev-01",
+    "action": "recommend",
+    "target": "R1",
+    "review_th": "ตรงแถวริว่า S 2021 เครื่อง 1.5"
+  },
+  {
+    "id": "dev-02",
+    "action": "recommend",
+    "target": "R2",
+    "review_th": "ใช้คำตอบเรื่องเครื่องจากรอบล่าสุด"
+  },
+  {
+    "id": "dev-03",
+    "action": "recommend",
+    "target": "T1",
+    "review_th": "ถามหาตัวที่ตรงรุ่น ไม่ได้ขอยืนยันของพร้อมขาย"
+  },
+  {
+    "id": "dev-04",
+    "action": "recommend",
+    "target": "R2",
+    "review_th": "ระบุ SKU ตามปี 2022"
+  },
+  {
+    "id": "dev-05",
+    "action": "clarify",
+    "target": "engine_l",
+    "review_th": "ถามเครื่อง 1.5 หรือ 2.0"
+  },
+  {
+    "id": "dev-06",
+    "action": "clarify",
+    "target": "year",
+    "review_th": "ถามปีรถ"
+  },
+  {
+    "id": "dev-07",
+    "action": "clarify",
+    "target": "model",
+    "review_th": "ถามให้ช่วยยืนยัน X หรือ XL โดยยังเปิดโอกาสให้ลูกค้าตรวจดู"
+  },
+  {
+    "id": "dev-08",
+    "action": "clarify",
+    "target": "engine_l",
+    "review_th": "ปีตอบแล้ว ยังขาดเครื่องยนต์"
+  },
+  {
+    "id": "dev-09",
+    "action": "handoff",
+    "target": "unknown_engine",
+    "review_th": "เสนอให้พนักงานตรวจรุ่นย่อย"
+  },
+  {
+    "id": "dev-10",
+    "action": "handoff",
+    "target": "price",
+    "review_th": "พนักงานยืนยันราคาปัจจุบัน"
+  },
+  {
+    "id": "dev-11",
+    "action": "handoff",
+    "target": "stock",
+    "review_th": "พนักงานตรวจสต๊อก"
+  },
+  {
+    "id": "dev-12",
+    "action": "handoff",
+    "target": "unlisted_model",
+    "review_th": "รุ่น Z ไม่มีในตาราง ห้ามอนุมานจากรุ่น S"
+  }
+]
