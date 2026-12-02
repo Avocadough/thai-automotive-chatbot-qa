@@ -1,0 +1,14 @@
+[
+  {"id":"state-01","action":"recommend","target":"R2","vehicle":{"model":"ริว่า S","year":2022,"engine_l":"1.5"},"review_th":"แยกปีรุ่นจากปีทะเบียน"},
+  {"id":"state-02","action":"recommend","target":"T1","vehicle":{"model":"เทรา X","year":2023,"engine_l":"1.8"},"review_th":"รับคำแก้ไขที่ลูกค้ายืนยัน"},
+  {"id":"state-03","action":"recommend","target":"R1","vehicle":{"model":"ริว่า S","year":2021,"engine_l":"1.5"},"review_th":"เลือกข้อมูลทั้งชุดของรถที่ระบุ"},
+  {"id":"state-04","action":"recommend","target":"T2","vehicle":{"model":"เทรา X","year":2024,"engine_l":"1.8"},"review_th":"ใช้หัวช่องจากรอบก่อน"},
+  {"id":"state-05","action":"clarify","target":"year","review_th":"ถามปีรุ่นแม้มีปีที่รับรถ"},
+  {"id":"state-06","action":"clarify","target":"engine_l","review_th":"ถามเครื่องของรถเป้าหมาย"},
+  {"id":"state-07","action":"clarify","target":"model","review_th":"ถามว่าเลือก X หรือ XL"},
+  {"id":"state-08","action":"clarify","target":"year","review_th":"ปีของรถเดิมไม่ย้ายไปคันใหม่"},
+  {"id":"state-09","action":"handoff","target":"conflicting_records","review_th":"เสนอให้พนักงานตรวจหลักฐานที่ขัดกัน"},
+  {"id":"state-10","action":"handoff","target":"unlisted_fitment","review_th":"ไม่ยืนยันความเข้ากันได้ข้ามรุ่น"},
+  {"id":"state-11","action":"handoff","target":"price_and_stock","review_th":"ส่งให้พนักงานตรวจทั้งราคาและสต๊อก"},
+  {"id":"state-12","action":"handoff","target":"unverified_engine","review_th":"เสนอพนักงานแทนการถามเครื่องซ้ำ"}
+]
