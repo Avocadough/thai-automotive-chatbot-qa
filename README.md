@@ -14,6 +14,10 @@ The final conversations and review key are frozen together with the catalog in [
 
 ## Reproduce the development baseline
 
+### Frozen final comparison
+
+Run `python run_typhoon_dev.py --final-pair` once with the same local Ollama 4B model. The command verifies the catalog, final conversations and key against the original SHA-256 manifest. It runs `rag` and then `rag-guided` on identical final histories using the same generation settings. Only the grader reads the key for scoring. The selected pipelines are the versions reviewed in commit `3de4033`. Grade the customer-visible replies using the original rubric. The candidate must pass at least 10 of 12 with zero critical cases. Report both gains and regressions. This comparison measures the combined effect of guided drafting and mandatory referral rules.
+
 ### Typhoon 2.5 Qwen3 4B comparison
 
 **Guided 4B development result.** The change raised passes from 10/12 to 11/12, with zero observed critical errors in both runs. Cases 01 and 06 improved. Case 05 regressed: the system identified engine size as missing, but the generated reply asked the customer which oil to use. Recommendations passed 4/4, clarifications 3/4, and rule-written referrals 4/4. The final set is still reserved. [Raw guided replies](results/typhoon-dev-rag-guided-20261202T153633765692Z.jsonl) | [Paired review](results/typhoon-dev-rag-guided-review.csv)

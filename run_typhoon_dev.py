@@ -71,39 +71,54 @@ def main():
     parser.add_argument("--version", choices=("v1", "v2", "v3", "rag", "rag-handoff", "rag-guided"), default="v1", help="Pipeline to evaluate")
     parser.add_argument("--pull", action="store_true", help="Download the official GGUF with Ollama")
     parser.add_argument("--model-size", choices=("4b", "12b"), default="4b")
+    parser.add_argument("--final-pair", action="store_true", help="Run the frozen 4B RAG control and guided candidate on the final split")
     args = parser.parse_args()
-    gemma = args.model_size == "12b"
+    if args.final_pair:
+        if args.model_size != "4b" or args.version != "v1":
+            parser.error("--final-pair selects the model and both versions automatically")
+        for line in (ROOT / "data/SHA256SUMS").read_text().splitlines():
+            expected, name = line.split()
+            if digest(ROOT / name) != expected:
+                raise ValueError(f"Frozen fixture changed: {name}")
+        for version in ("rag", "rag-guided"):
+            run(version, "final", "4b", args.pull and version == "rag")
+    else:
+        run(args.version, "dev", args.model_size, args.pull)
+
+
+def run(version, split, model_size, pull):
+    gemma = model_size == "12b"
     model = "scb10x/typhoon2.1-gemma3-12b:latest" if gemma else MODEL
     options = {**OPTIONS, "stop": ["<end_of_turn>"]} if gemma else OPTIONS
-    if args.pull:
+    if pull:
         subprocess.run(["ollama", "pull", model], check=True)
     details = api("show", {"model": model})
     expected = r"0ede40ccda0f[0-9a-f]{52}" if gemma else WEIGHTS_SHA
     weights = re.search(expected, details.get("modelfile", ""))
     if not weights:
         raise ValueError("The installed model does not reference the expected official weights")
-    use_handoff = args.version in ("rag-handoff", "rag-guided")
-    use_rag = args.version == "rag" or use_handoff
-    prompt_version = "v2" if use_rag else args.version
-    paths = [ROOT / p for p in (f"prompts/{prompt_version}.txt", "data/catalog.json", "data/dev/inputs.json")]
+    use_handoff = version in ("rag-handoff", "rag-guided")
+    use_rag = version == "rag" or use_handoff
+    prompt_version = "v2" if use_rag else version
+    paths = [ROOT / p for p in (f"prompts/{prompt_version}.txt", "data/catalog.json", f"data/{split}/inputs.json")]
     prompt, catalog, inputs = paths
     settings = {"model": model, "model_sha256": weights.group(), "options": options,
                 "ollama": api("version")["version"], "format": "Gemma turns, raw generate" if gemma else "Typhoon ChatML, raw generate",
-                "prompt_sha256": digest(prompt), "catalog_sha256": digest(catalog), "dev_sha256": digest(inputs)}
+                "prompt_sha256": digest(prompt), "catalog_sha256": digest(catalog), f"{split}_sha256": digest(inputs)}
     instruction = prompt.read_text(encoding="utf-8").strip()
-    if args.version == "v3" or use_rag:
+    if version == "v3" or use_rag:
         settings["fitment_sha256"] = digest(ROOT / "fitment.py")
     products = json.loads(catalog.read_text(encoding="utf-8"))
     cases = json.loads(inputs.read_text(encoding="utf-8"))
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     prefix = "typhoon-12b" if gemma else "typhoon"
-    output = ROOT / "results" / f"{prefix}-dev-{args.version}-{stamp}.jsonl"
+    output = ROOT / "results" / f"{prefix}-{split}-{version}-{stamp}.jsonl"
     print(output, flush=True)
     with output.open("x", encoding="utf-8", newline="\n") as stream:
         for case in cases:
             decision = None
             retrieval = None
-            if args.version == "v3":
+            if version == "v3":
                 decision = decide(case["messages"], products)
                 content = instruction + "\n" + json.dumps(decision, ensure_ascii=False)
                 rendered = raw_prompt([{"role": "user", "content": content}], gemma)
@@ -122,7 +137,7 @@ def main():
                         print(case["id"], "rule", flush=True)
                         continue
                 case_instruction = instruction
-                if args.version == "rag-guided":
+                if version == "rag-guided":
                     case_instruction += "\n" + drafting_guidance(decision, retrieval)
                 rendered = raw_prompt(messages_for(case, case_instruction, context), gemma)
             body = {"model": model, "stream": False, "options": options,
