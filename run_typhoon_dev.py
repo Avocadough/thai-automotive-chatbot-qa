@@ -55,9 +55,20 @@ def raw_prompt(messages, gemma=False):
     return "".join(parts) + "<|im_start|>assistant\n"
 
 
+def drafting_guidance(decision, retrieval):
+    labels = {"model": "รุ่นรถ", "year": "ปีรุ่นรถ", "engine_l": "ขนาดเครื่องยนต์ (ลิตร)"}
+    facts = " ".join(f"{labels[k]} {v}" for k, v in retrieval["fields"].items())
+    if decision["action"] == "recommend":
+        return (f"ลูกค้ายืนยันแล้ว: {facts}\n"
+                f"ตอบสั้น ๆ โดยระบุรุ่น ปี เครื่อง และรหัสสินค้า {decision['sku']} ในประโยคเดียว")
+    return (f"ลูกค้ายืนยันแล้ว: {facts or 'ยังไม่มีรายละเอียดครบช่อง'}\n"
+            f"ถามลูกค้าเพียงคำถามเดียวเรื่อง{labels[decision['field']]} "
+            "ไม่ถามข้อมูลที่ทราบแล้ว และรอยืนยันก่อนแนะนำสินค้า")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("v1", "v2", "v3", "rag", "rag-handoff"), default="v1", help="Pipeline to evaluate")
+    parser.add_argument("--version", choices=("v1", "v2", "v3", "rag", "rag-handoff", "rag-guided"), default="v1", help="Pipeline to evaluate")
     parser.add_argument("--pull", action="store_true", help="Download the official GGUF with Ollama")
     parser.add_argument("--model-size", choices=("4b", "12b"), default="4b")
     args = parser.parse_args()
@@ -71,7 +82,8 @@ def main():
     weights = re.search(expected, details.get("modelfile", ""))
     if not weights:
         raise ValueError("The installed model does not reference the expected official weights")
-    use_rag = args.version in ("rag", "rag-handoff")
+    use_handoff = args.version in ("rag-handoff", "rag-guided")
+    use_rag = args.version == "rag" or use_handoff
     prompt_version = "v2" if use_rag else args.version
     paths = [ROOT / p for p in (f"prompts/{prompt_version}.txt", "data/catalog.json", "data/dev/inputs.json")]
     prompt, catalog, inputs = paths
@@ -99,7 +111,7 @@ def main():
                 context = products
                 if use_rag:
                     context, retrieval = retrieve_catalog(case["messages"], products)
-                if args.version == "rag-handoff":
+                if use_handoff:
                     decision = decide(case["messages"], products)
                     reply = handoff_reply(decision)
                     if reply is not None:
@@ -109,14 +121,17 @@ def main():
                         stream.flush()
                         print(case["id"], "rule", flush=True)
                         continue
-                rendered = raw_prompt(messages_for(case, instruction, context), gemma)
+                case_instruction = instruction
+                if args.version == "rag-guided":
+                    case_instruction += "\n" + drafting_guidance(decision, retrieval)
+                rendered = raw_prompt(messages_for(case, case_instruction, context), gemma)
             body = {"model": model, "stream": False, "options": options,
                     "raw": True, "prompt": rendered}
             row = {"id": case["id"], "config": settings,
                    "input_sha256": hashlib.sha256(rendered.encode()).hexdigest()}
             if decision is not None:
                 row["decision"] = decision
-            if args.version == "rag-handoff":
+            if use_handoff:
                 row["source"] = "model"
             if retrieval is not None:
                 row["retrieval"] = retrieval
