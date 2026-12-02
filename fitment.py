@@ -65,3 +65,15 @@ def decide(messages, catalog):
         return handoff("พบรหัสสินค้าที่เป็นไปได้หลายรหัส")
     return {"action": "handoff" if commercial else "recommend", "vehicle": facts,
             "sku": next(iter(skus)), "commercial": commercial}
+def handoff_reply(decision):
+    if decision["action"] != "handoff":
+        return None
+    topics = "และ".join(decision["commercial"])
+    if "sku" in decision:
+        car = decision["vehicle"]
+        return (f'{car["model"]} ปี {car["year"]} เครื่อง {car["engine_l"]} ลิตร '
+                f'ตรงกับรหัส {decision["sku"]} ครับ ขอให้พนักงานตรวจสอบ{topics}ปัจจุบันให้ครับ')
+    extra = f" รวมถึง{topics}ปัจจุบัน" if topics else ""
+    return (f'{decision["reason"]} จึงยังยืนยันรหัสสินค้าไม่ได้ครับ '
+            f'ขอให้พนักงานตรวจสอบน้ำมันเครื่องที่ตรงกับรถ{extra}ให้ครับ')
+

@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 
 from run_dev import ROOT, digest
-from fitment import decide, retrieve_catalog
+from fitment import decide, retrieve_catalog, handoff_reply
 
 MODEL = "hf.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf:Q4_K_M"
 WEIGHTS_SHA = "b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511"
@@ -50,7 +50,7 @@ def raw_prompt(messages):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("v1", "v2", "v3", "rag"), default="v1", help="Pipeline to evaluate")
+    parser.add_argument("--version", choices=("v1", "v2", "v3", "rag", "rag-handoff"), default="v1", help="Pipeline to evaluate")
     parser.add_argument("--pull", action="store_true", help="Download the official GGUF with Ollama")
     args = parser.parse_args()
     if args.pull:
@@ -58,14 +58,15 @@ def main():
     details = api("show", {"model": MODEL})
     if WEIGHTS_SHA not in details.get("modelfile", ""):
         raise ValueError("The installed model does not reference the expected official weights")
-    prompt_version = "v2" if args.version == "rag" else args.version
+    use_rag = args.version in ("rag", "rag-handoff")
+    prompt_version = "v2" if use_rag else args.version
     paths = [ROOT / p for p in (f"prompts/{prompt_version}.txt", "data/catalog.json", "data/dev/inputs.json")]
     prompt, catalog, inputs = paths
     settings = {"model": MODEL, "model_sha256": WEIGHTS_SHA, "options": OPTIONS,
                 "ollama": api("version")["version"], "format": "Typhoon ChatML, raw generate",
                 "prompt_sha256": digest(prompt), "catalog_sha256": digest(catalog), "dev_sha256": digest(inputs)}
     instruction = prompt.read_text(encoding="utf-8").strip()
-    if args.version in ("v3", "rag"):
+    if args.version == "v3" or use_rag:
         settings["fitment_sha256"] = digest(ROOT / "fitment.py")
     products = json.loads(catalog.read_text(encoding="utf-8"))
     cases = json.loads(inputs.read_text(encoding="utf-8"))
@@ -82,8 +83,18 @@ def main():
                 rendered = raw_prompt([{"role": "user", "content": content}])
             else:
                 context = products
-                if args.version == "rag":
+                if use_rag:
                     context, retrieval = retrieve_catalog(case["messages"], products)
+                if args.version == "rag-handoff":
+                    decision = decide(case["messages"], products)
+                    reply = handoff_reply(decision)
+                    if reply is not None:
+                        row = {"id": case["id"], "config": settings, "retrieval": retrieval,
+                               "decision": decision, "source": "rule", "reply": reply}
+                        stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+                        stream.flush()
+                        print(case["id"], "rule", flush=True)
+                        continue
                 rendered = raw_prompt(messages_for(case, instruction, context))
             body = {"model": MODEL, "stream": False, "options": OPTIONS,
                     "raw": True, "prompt": rendered}
@@ -91,6 +102,8 @@ def main():
                    "input_sha256": hashlib.sha256(rendered.encode()).hexdigest()}
             if decision is not None:
                 row["decision"] = decision
+            if args.version == "rag-handoff":
+                row["source"] = "model"
             if retrieval is not None:
                 row["retrieval"] = retrieval
             started = time.perf_counter()

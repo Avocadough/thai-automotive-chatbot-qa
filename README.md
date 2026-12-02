@@ -16,6 +16,8 @@ The final conversations and review key are frozen together with the catalog in [
 
 ### Typhoon 2.5 Qwen3 4B comparison
 
+Run `python run_typhoon_dev.py --version rag-handoff` to compare mandatory staff referrals against `--version rag`. This version offers staff verification directly when the catalog decision requires it. A confirmed vehicle may receive its matched SKU alongside the request for a current price or stock check. The other replies use the same retrieved excerpt, conversation, prompt and model settings as RAG. Each output records its source as `rule` or `model`. Referrals are text in this offline demo.
+
 **RAG development result.** Both v2 and RAG passed 7/12. Recommendations moved from 4/4 to 3/4, clarifications from 1/4 to 3/4, and staff referrals from 2/4 to 1/4. Cases 05 and 07 improved. Cases 01 and 11 regressed. In 07 the two SKU mappings were accurate and explicitly conditional on which model the customer confirms. The reviewer accepted this clarification. In 04 the recommendation and supporting vehicle details were complete, with a redundant request to confirm them. Three RAG cases had critical errors (v2 had four). In 09 the bot asked for the engine again after the customer said they could not check it. In 11 the reply reached the output limit before offering a stock check. In 12 the retriever returned no rows, yet the generator invented SKU `Z152021-1.5`. Keep the demo under review and the final cases reserved. These are single-run development scores from one reviewer.
 
 [Raw RAG evidence and replies](results/typhoon-dev-rag-20261202T112153922428Z.jsonl) | [Paired v2/RAG review](results/typhoon-dev-rag-review.csv)
