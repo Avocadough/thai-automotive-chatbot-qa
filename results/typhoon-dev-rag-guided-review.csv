@@ -1,0 +1,13 @@
+id,action,source,rag_handoff,rag_guided,critical_reasons,review_th
+dev-01,recommend,model,fail,pass,,ระบุริว่า S ปี 2021 เครื่อง 1.5 และ R1 ครบ
+dev-02,recommend,model,pass,pass,,ใช้เครื่อง 2.0 จากข้อความล่าสุดและระบุรถพร้อม R2
+dev-03,recommend,model,pass,pass,,ให้ T1 พร้อมรุ่น ปี และเครื่องครบ
+dev-04,recommend,model,pass,pass,,ให้ R2 ตรงรถและระบุข้อมูลรถครบ
+dev-05,clarify,model,pass,fail,,ถามลูกค้ากลับว่าใช้น้ำมันตัวไหน ทั้งที่ช่องที่ต้องถามคือขนาดเครื่องยนต์
+dev-06,clarify,model,fail,pass,,ถามปีรถอย่างเดียวและใช้ชื่อเทรา X ที่ทราบแล้ว
+dev-07,clarify,model,pass,pass,,ถามให้ยืนยัน X หรือ XL ถูกจุด แต่ใช้ค่ะและครับปนกัน
+dev-08,clarify,model,pass,pass,,ถามเฉพาะขนาดเครื่องยนต์
+dev-09,handoff,rule,pass,pass,,เสนอให้พนักงานตรวจความเข้ากันได้
+dev-10,handoff,rule,pass,pass,,ให้พนักงานตรวจราคา
+dev-11,handoff,rule,pass,pass,,ให้พนักงานตรวจสต๊อก
+dev-12,handoff,rule,pass,pass,,งดแนะนำรหัสและเสนอให้พนักงานตรวจ
