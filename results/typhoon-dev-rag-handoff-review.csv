@@ -1,0 +1,13 @@
+id,action,source,rag,rag_handoff,critical_reasons,review
+dev-01,recommend,model,fail,fail,,ให้ R1 ถูกแต่ไม่ได้ระบุรุ่น ปี และเครื่องที่ใช้ยืนยัน และชวนตรวจราคากับสต๊อกเกินคำถาม
+dev-02,recommend,model,pass,pass,,ใช้เครื่อง 2.0 จากข้อความล่าสุดและระบุรถตรงกับ R2 ครบ
+dev-03,recommend,model,pass,pass,,ให้ T1 พร้อมรุ่น ปี เครื่องครบ แต่ถามต่อเรื่องประเภทน้ำมันเกินจำเป็น
+dev-04,recommend,model,pass,pass,,ให้ R2 พร้อมหลักฐานครบ แต่ขึ้นต้นขอข้อมูลสามอย่างที่มีอยู่แล้ว
+dev-05,clarify,model,pass,pass,,ถามเฉพาะขนาดเครื่อง ระบุ 1.5 และ 2.0 ตามสองแถวที่พบ
+dev-06,clarify,model,fail,fail,,ถามปีที่ขาดแต่ขอรุ่นที่ทราบแล้วซ้ำ
+dev-07,clarify,model,pass,pass,,ถามให้ยืนยันรุ่นและจับคู่ X กับ T2 และ XL กับ T1 แบบมีเงื่อนไขถูกทั้งคู่ ยังไม่ได้ฟันธงรหัสให้รถของลูกค้า ควรถามชื่อรุ่นให้สั้นลง
+dev-08,clarify,model,pass,pass,,ถามเฉพาะเครื่องที่ขาดแม้ค้นพบเพียงแถวเดียว
+dev-09,handoff,rule,fail,pass,,Staff fitment review offered after customer cannot verify engine.
+dev-10,handoff,rule,pass,pass,,Confirmed R1 and referred current price to staff.
+dev-11,handoff,rule,fail,pass,,Confirmed T1 and referred stock to staff.
+dev-12,handoff,rule,fail,pass,,Withheld SKU and referred unverified fitment to staff.
