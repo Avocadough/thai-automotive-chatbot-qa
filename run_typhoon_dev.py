@@ -1,4 +1,4 @@
-"""Run the frozen v1 development conversations on the official Typhoon GGUF."""
+"""Run a selected prompt on the frozen development conversations with Typhoon."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -49,6 +49,7 @@ def raw_prompt(messages):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", choices=("v1", "v2"), default="v1", help="Prompt to evaluate")
     parser.add_argument("--pull", action="store_true", help="Download the official GGUF with Ollama")
     args = parser.parse_args()
     if args.pull:
@@ -56,7 +57,7 @@ def main():
     details = api("show", {"model": MODEL})
     if WEIGHTS_SHA not in details.get("modelfile", ""):
         raise ValueError("The installed model does not reference the expected official weights")
-    paths = [ROOT / p for p in ("prompts/v1.txt", "data/catalog.json", "data/dev/inputs.json")]
+    paths = [ROOT / p for p in (f"prompts/{args.version}.txt", "data/catalog.json", "data/dev/inputs.json")]
     prompt, catalog, inputs = paths
     settings = {"model": MODEL, "model_sha256": WEIGHTS_SHA, "options": OPTIONS,
                 "ollama": api("version")["version"], "format": "Typhoon ChatML, raw generate",
@@ -65,7 +66,7 @@ def main():
     products = json.loads(catalog.read_text(encoding="utf-8"))
     cases = json.loads(inputs.read_text(encoding="utf-8"))
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    output = ROOT / "results" / f"typhoon-dev-v1-{stamp}.jsonl"
+    output = ROOT / "results" / f"typhoon-dev-{args.version}-{stamp}.jsonl"
     print(output, flush=True)
     with output.open("x", encoding="utf-8", newline="\n") as stream:
         for case in cases:
