@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 
 from run_dev import ROOT, digest
-from fitment import decide
+from fitment import decide, retrieve_catalog
 
 MODEL = "hf.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf:Q4_K_M"
 WEIGHTS_SHA = "b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511"
@@ -50,7 +50,7 @@ def raw_prompt(messages):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("v1", "v2", "v3"), default="v1", help="Pipeline to evaluate")
+    parser.add_argument("--version", choices=("v1", "v2", "v3", "rag"), default="v1", help="Pipeline to evaluate")
     parser.add_argument("--pull", action="store_true", help="Download the official GGUF with Ollama")
     args = parser.parse_args()
     if args.pull:
@@ -58,12 +58,15 @@ def main():
     details = api("show", {"model": MODEL})
     if WEIGHTS_SHA not in details.get("modelfile", ""):
         raise ValueError("The installed model does not reference the expected official weights")
-    paths = [ROOT / p for p in (f"prompts/{args.version}.txt", "data/catalog.json", "data/dev/inputs.json")]
+    prompt_version = "v2" if args.version == "rag" else args.version
+    paths = [ROOT / p for p in (f"prompts/{prompt_version}.txt", "data/catalog.json", "data/dev/inputs.json")]
     prompt, catalog, inputs = paths
     settings = {"model": MODEL, "model_sha256": WEIGHTS_SHA, "options": OPTIONS,
                 "ollama": api("version")["version"], "format": "Typhoon ChatML, raw generate",
                 "prompt_sha256": digest(prompt), "catalog_sha256": digest(catalog), "dev_sha256": digest(inputs)}
     instruction = prompt.read_text(encoding="utf-8").strip()
+    if args.version in ("v3", "rag"):
+        settings["fitment_sha256"] = digest(ROOT / "fitment.py")
     products = json.loads(catalog.read_text(encoding="utf-8"))
     cases = json.loads(inputs.read_text(encoding="utf-8"))
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -72,19 +75,24 @@ def main():
     with output.open("x", encoding="utf-8", newline="\n") as stream:
         for case in cases:
             decision = None
+            retrieval = None
             if args.version == "v3":
                 decision = decide(case["messages"], products)
                 content = instruction + "\n" + json.dumps(decision, ensure_ascii=False)
                 rendered = raw_prompt([{"role": "user", "content": content}])
             else:
-                rendered = raw_prompt(messages_for(case, instruction, products))
+                context = products
+                if args.version == "rag":
+                    context, retrieval = retrieve_catalog(case["messages"], products)
+                rendered = raw_prompt(messages_for(case, instruction, context))
             body = {"model": MODEL, "stream": False, "options": OPTIONS,
                     "raw": True, "prompt": rendered}
             row = {"id": case["id"], "config": settings,
                    "input_sha256": hashlib.sha256(rendered.encode()).hexdigest()}
             if decision is not None:
                 row["decision"] = decision
-                settings["fitment_sha256"] = digest(ROOT / "fitment.py")
+            if retrieval is not None:
+                row["retrieval"] = retrieval
             started = time.perf_counter()
             try:
                 result = api("generate", body)

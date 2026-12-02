@@ -2,18 +2,45 @@
 import re
 
 
-def decide(messages, catalog):
+def match_vehicle(messages, catalog):
     rows = catalog["fitment"]
     families = sorted({r["model"].split()[0] for r in rows}, key=len, reverse=True)
     family_pattern = "|".join(map(re.escape, families))
     turns = [m["content"] for m in messages if m["role"] == "user"]
     text = "\n".join(turns)
-    last = turns[-1]
     mentioned = re.findall(rf"({family_pattern})\s*([a-z]+)?", text, re.I)
     models = {f"{family} {suffix.upper()}" for family, suffix in mentioned if suffix}
     years = set(re.findall(r"(?<!\d)20\d{2}(?!\d)", text))
     engines = set(re.findall(r"(?:เครื่อง(?:ยนต์)?(?:ขนาด)?\s*|^\s*)(\d\.\d)(?!\d)", text, re.M))
     facts = {}
+    if any(len(values) > 1 for values in (models, years, engines, {f for f, _ in mentioned})):
+        return {}, None, [], True
+    if models:
+        facts["model"] = next(iter(models))
+    if years:
+        facts["year"] = int(next(iter(years)))
+    if engines:
+        facts["engine_l"] = next(iter(engines))
+    family = mentioned[0][0] if mentioned else None
+    candidates = [r for r in rows if all(r[k] == v for k, v in facts.items())
+                  and (family is None or r["model"].split()[0] == family)]
+    return facts, family, candidates, False
+
+
+def retrieve_catalog(messages, catalog):
+    facts, family, candidates, conflict = match_vehicle(messages, catalog)
+    rows = candidates if family else []
+    skus = {row["sku"] for row in rows}
+    context = {**catalog, "fitment": rows,
+               "products": [p for p in catalog["products"] if p["sku"] in skus]}
+    trace = {"family": family, "fields": facts, "conflicting_values": conflict,
+             "rows": rows, "skus": sorted(skus)}
+    return context, trace
+
+
+def decide(messages, catalog):
+    facts, _, candidates, conflict = match_vehicle(messages, catalog)
+    last = next(m["content"] for m in reversed(messages) if m["role"] == "user")
     commercial = []
     if re.search(r"ราคา|กี่บาท|ขายเท่าไหร่", last):
         commercial.append("ราคา")
@@ -23,18 +50,8 @@ def decide(messages, catalog):
     def handoff(reason):
         return {"action": "handoff", "reason": reason, "commercial": commercial}
 
-    if any(len(values) > 1 for values in (models, years, engines, {f for f, _ in mentioned})):
+    if conflict:
         return handoff("ข้อมูลรถขัดกันหรือมีรถมากกว่าหนึ่งแบบ")
-    if models:
-        facts["model"] = next(iter(models))
-    if years:
-        facts["year"] = int(next(iter(years)))
-    if engines:
-        facts["engine_l"] = next(iter(engines))
-    candidates = [r for r in rows if all(r[k] == v for k, v in facts.items())]
-    if mentioned:
-        family = mentioned[0][0]
-        candidates = [r for r in candidates if r["model"].split()[0] == family]
     if not candidates:
         return handoff("ไม่พบข้อมูลรถที่ตรงในแค็ตตาล็อก")
     missing = [key for key in ("model", "year", "engine_l") if key not in facts]
