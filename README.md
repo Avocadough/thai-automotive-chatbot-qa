@@ -14,6 +14,18 @@ The final conversations and review key are frozen together with the catalog in [
 
 ## Reproduce the development baseline
 
+### Typhoon 2.5 Qwen3 4B comparison
+
+On the same v1 instructions, catalog and 12 development histories, Typhoon passed **4/12**, compared with **1/12** for Gemma. Three cases changed from fail to pass (03, 07, 08), one remained a pass (04), and eight remained failures. The count of cases with critical errors fell from six to five. Typhoon returned the correct SKU in all four recommendation cases, though 01 and 02 omitted the vehicle evidence required by the rubric. Neither system passed any of the four handoff cases. In 10, Typhoon quoted 1,490 baht and attributed it to a catalog with no prices. Keep the demo under review.
+
+Typhoon used Ollama with its own chat format and Gemma used the CPU llama.cpp runner. This comparison describes the two configurations and does not isolate a model-only effect. On this Typhoon run the first request took 53.05 s, including 52.65 s of loading. The median of the other eleven was 0.62 s. Ollama reported 3.28 GiB resident VRAM after each request. These are single-run observations. One project-assistant reviewer graded the replies. No final cases were run.
+
+[Typhoon replies and timings](results/typhoon-dev-v1-20261202T104031085666Z.jsonl) | [Paired review](results/typhoon-dev-v1-review.csv)
+
+With Ollama running, execute `python run_typhoon_dev.py --pull` for first use, then `python run_typhoon_dev.py` for later runs.
+
+### Gemma 3 1B
+
 **Development result: 1/12 passed.** A qualitative review by the project assistant compared each verbatim reply with the prewritten development key. Correct recommendation: 1/4. Targeted clarification: 0/4. Required staff review: 0/4. Six conversations contained at least one critical failure. For dev-10 the assistant quoted 350 baht, and for dev-11 it confirmed pickup that day, despite the absence of current pricing or inventory. The single passing reply, dev-04, gave R2 for Riva S 2022 with the 1.5 engine. There is no independent second rating or final-set score at this stage.
 
 The [baseline prompt](prompts/v1.txt) asks for a short customer-facing answer in Thai. The runner combines it with the frozen catalog and the conversation, starts a fresh context for each case, and writes each raw reply before review. The [per-case review](results/dev-v1-review.csv) assesses what the customer actually reads. Actions in the review are inferred from the text.

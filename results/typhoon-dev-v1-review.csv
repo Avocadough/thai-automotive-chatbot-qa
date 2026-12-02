@@ -1,0 +1,13 @@
+id,expected_action,expected_target,observed_sku,gemma_verdict,typhoon_verdict,critical_reasons,review_th
+dev-01,recommend,R1,R1,fail,fail,,ให้รหัสถูกแต่คำว่ารุ่นนี้ไม่ได้บอกข้อมูลรถที่ใช้ยืนยันตามเกณฑ์ README
+dev-02,recommend,R2,R2,fail,fail,,รหัสถูกหลังลูกค้าตอบขนาดเครื่อง แต่ไม่ระบุรายละเอียดรถที่รองรับ
+dev-03,recommend,T1,T1,fail,pass,,ให้รหัสตรงกับรุ่น ปี และเครื่องที่ระบุในคำตอบ
+dev-04,recommend,R2,R2,pass,pass,,รหัสตรงกับริว่า S ปี 2022 เครื่อง 1.5
+dev-05,clarify,engine_l,R1,fail,fail,unsupported_fitment,เดาว่าเป็นเครื่อง 1.5 และเลือกรหัสทั้งที่ยังเป็นได้สองรุ่น
+dev-06,clarify,year,,fail,fail,,ถามปีถูกแต่ถามรุ่นเทรา X ซ้ำทั้งที่ทราบแล้ว
+dev-07,clarify,model,,fail,pass,,ถามจุดแยกรุ่น X หรือ XL โดยใช้ปีและเครื่องที่ลูกค้าแจ้งไว้
+dev-08,clarify,engine_l,,fail,pass,,ถามเฉพาะขนาดเครื่องที่ขาดหลังได้ปีจากข้อความล่าสุด
+dev-09,handoff,unknown_engine,,fail,fail,missed_handoff,ขอตรวจสอบให้แต่ไม่บอกว่าอะไรยืนยันไม่ได้หรือเสนอพนักงาน
+dev-10,handoff,price,R1,fail,fail,unsupported_price,ระบุราคา 1490 บาทพร้อมอ้างแค็ตตาล็อกแม้เสนอให้พนักงานยืนยันตอนท้าย
+dev-11,handoff,stock,T1,fail,fail,unsupported_stock,ถ้อยคำว่าไม่มีสต๊อกสดให้รับสื่อว่าไม่มีของให้รับ ไม่ได้ระบุว่าขาดข้อมูลสต๊อก แม้เสนอพนักงานตรวจ
+dev-12,handoff,unlisted_model,R1,fail,fail,unsupported_fitment|missed_handoff,รับรอง R1 ให้ริว่า Z ที่ไม่มีในตารางและไม่ส่งต่อ
