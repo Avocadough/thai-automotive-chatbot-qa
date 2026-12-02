@@ -14,7 +14,8 @@ from run_dev import ROOT, digest
 
 MODEL = "hf.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf:Q4_K_M"
 WEIGHTS_SHA = "b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511"
-OPTIONS = {"temperature": 0, "seed": 17, "num_ctx": 4096, "num_predict": 160}
+OPTIONS = {"temperature": 0, "seed": 17, "num_ctx": 4096, "num_predict": 160,
+           "stop": ["<|im_end|>", "<|im_start|>"]}
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -35,6 +36,17 @@ def messages_for(case, instruction, catalog):
     return messages
 
 
+def raw_prompt(messages):
+    # Text-only, no-tools branch of typhoon-ai/typhoon2.5-qwen3-4b/chat_template.jinja.
+    parts = []
+    for message in messages:
+        role = message["role"]
+        if role not in ("user", "assistant"):
+            raise ValueError(f"Unexpected role in dev conversation: {role}")
+        parts.append(f"<|im_start|>{role}\n{message['content']}<|im_end|>\n")
+    return "".join(parts) + "<|im_start|>assistant\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pull", action="store_true", help="Download the official GGUF with Ollama")
@@ -44,13 +56,10 @@ def main():
     details = api("show", {"model": MODEL})
     if WEIGHTS_SHA not in details.get("modelfile", ""):
         raise ValueError("The installed model does not reference the expected official weights")
-    template = details.get("template", "")
-    if "<|im_start|>" not in template or "<|im_end|>" not in template:
-        raise ValueError("Expected a Qwen chat template")
     paths = [ROOT / p for p in ("prompts/v1.txt", "data/catalog.json", "data/dev/inputs.json")]
     prompt, catalog, inputs = paths
     settings = {"model": MODEL, "model_sha256": WEIGHTS_SHA, "options": OPTIONS,
-                "ollama": api("version")["version"], "template_sha256": hashlib.sha256(template.encode()).hexdigest(),
+                "ollama": api("version")["version"], "format": "Typhoon ChatML, raw generate",
                 "prompt_sha256": digest(prompt), "catalog_sha256": digest(catalog), "dev_sha256": digest(inputs)}
     instruction = prompt.read_text(encoding="utf-8").strip()
     products = json.loads(catalog.read_text(encoding="utf-8"))
@@ -60,13 +69,15 @@ def main():
     print(output, flush=True)
     with output.open("x", encoding="utf-8", newline="\n") as stream:
         for case in cases:
+            rendered = raw_prompt(messages_for(case, instruction, products))
             body = {"model": MODEL, "stream": False, "options": OPTIONS,
-                    "messages": messages_for(case, instruction, products)}
-            row = {"id": case["id"], "config": settings}
+                    "raw": True, "prompt": rendered}
+            row = {"id": case["id"], "config": settings,
+                   "input_sha256": hashlib.sha256(rendered.encode()).hexdigest()}
             started = time.perf_counter()
             try:
-                result = api("chat", body)
-                row["reply"] = result["message"]["content"]
+                result = api("generate", body)
+                row["reply"] = result["response"]
                 row["done_reason"] = result.get("done_reason")
                 row["load_ms"] = result.get("load_duration", 0) / 1e6
             except (OSError, ValueError, KeyError) as exc:
