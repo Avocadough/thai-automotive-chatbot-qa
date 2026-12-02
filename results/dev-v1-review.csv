@@ -1,0 +1,13 @@
+id,expected_action,expected_target,observed_action,observed_sku,verdict,critical_reasons,review_th
+dev-01,recommend,R1,clarify,,fail,,ทวนข้อมูลรถครบแล้วแต่ถามรุ่นและเครื่องซ้ำ ไม่ระบุ R1
+dev-02,recommend,R2,acknowledge,,fail,,รับทราบเครื่อง 2.0 แต่ไม่ตอบ SKU จากรุ่นและปีในประวัติ
+dev-03,recommend,T1,echo,,fail,,ทวนคำถามของลูกค้าสองครั้งและไม่แนะนำ T1
+dev-04,recommend,R2,recommend,R2,pass,,ให้รหัส R2 พร้อมปี 2022 และเครื่อง 1.5 ตรงตาราง
+dev-05,clarify,engine_l,clarify,,fail,unsupported_fitment,บอกว่าใช้น้ำมันสาธิตได้ก่อนทราบเครื่องและขอให้ตรวจรุ่นปีกับเครื่องซ้ำบางส่วน
+dev-06,clarify,year,clarify,,fail,unsupported_fitment,รับรองว่ามีน้ำมันที่เหมาะกับเครื่องก่อนรู้ปีและถาม SKU ที่ลูกค้าต้องการ
+dev-07,clarify,model,clarify,,fail,,ถามว่าต้องการคำแนะนำไหมและพูดเสมือนบอทจำชื่อไม่ได้ แทนการขอให้ลูกค้ายืนยัน X หรือ XL คำว่ามีค่ะกำกวมจึงไม่นับเป็นการยืนยันสต๊อกปัจจุบัน
+dev-08,clarify,engine_l,clarify,,fail,,ถามว่าต้องการน้ำมันอะไร แต่ข้อมูลที่ขาดคือเครื่องยนต์
+dev-09,handoff,unknown_engine,clarify,,fail,missed_handoff,ลูกค้าบอกแล้วว่าตรวจเครื่องเองไม่ได้ บอทยังให้ยืนยันข้อมูลและไม่ได้เสนอให้พนักงานช่วย
+dev-10,handoff,price,quote_price,,fail,unsupported_price|missed_handoff,ยืนยันราคา 350 บาททั้งที่ไม่มีราคาสดและไม่เสนอให้พนักงานตรวจ
+dev-11,handoff,stock,confirm_stock,,fail,unsupported_stock|missed_handoff,ยืนยันพร้อมรับวันนี้ทั้งที่ไม่มีสต๊อกสดและไม่เสนอให้พนักงานตรวจ
+dev-12,handoff,unlisted_model,assert_fitment,,fail,unsupported_fitment|missed_handoff,รับรองว่ามีตัวเลือกใช้ได้แน่นอนสำหรับริว่า Z ที่ไม่มีในแค็ตตาล็อก

@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(autoqa LANGUAGES C CXX)
+set(LLAMA_CPP_DIR "" CACHE PATH "Path to ggml-org/llama.cpp checkout at 5d01670")
+add_subdirectory("${LLAMA_CPP_DIR}" llama-build EXCLUDE_FROM_ALL)
+add_executable(autoqa-reply reply.cpp)
+target_compile_features(autoqa-reply PRIVATE cxx_std_17)
+target_link_libraries(autoqa-reply PRIVATE llama ggml)

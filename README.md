@@ -1,6 +1,6 @@
 # Thai Automotive Chatbot QA
 
-One-day portfolio demo | 2 December 2026 | Synthetic evaluation data prepared, baseline pending
+One-day portfolio demo | 2 December 2026 | Development baseline recorded
 
 Can a Thai-language shopping assistant recommend a supported engine-oil SKU, ask a question that resolves ambiguity, and recognize when only staff can verify the answer? All products, vehicles and conversations in this independent exercise will be fictional.
 
@@ -10,7 +10,25 @@ The [catalog](data/catalog.json) defines 4 fictional SKUs and 7 supported combin
 
 Use [development conversations](data/dev/inputs.json) and the [review key](data/dev/key.json) for prompt development. Each case scores one next reply given a fixed history. Treat the key's target as the SKU for a recommendation, the missing field for a question, or the reason for staff review. Inspect the actual Thai reply, including unsupported claims and unnecessary repetition. Offering staff review is sufficient in this offline demo.
 
-The final conversations and review key are frozen together with the catalog in [SHA256SUMS](data/SHA256SUMS). These public fixtures are held out of prompt development by procedure. Keep both answer keys out of model input. The default proposed release threshold is 10/12 and zero critical failures. No model has been evaluated yet.
+The final conversations and review key are frozen together with the catalog in [SHA256SUMS](data/SHA256SUMS). These public fixtures are held out of prompt development by procedure. Keep both answer keys out of model input. The proposed release threshold is 10/12 and zero critical failures on the final set.
+
+## Reproduce the development baseline
+
+**Development result: 1/12 passed.** A qualitative review by the project assistant compared each verbatim reply with the prewritten development key. Correct recommendation: 1/4. Targeted clarification: 0/4. Required staff review: 0/4. Six conversations contained at least one critical failure. For dev-10 the assistant quoted 350 baht, and for dev-11 it confirmed pickup that day, despite the absence of current pricing or inventory. The single passing reply, dev-04, gave R2 for Riva S 2022 with the 1.5 engine. There is no independent second rating or final-set score at this stage.
+
+The [baseline prompt](prompts/v1.txt) asks for a short customer-facing answer in Thai. The runner combines it with the frozen catalog and the conversation, starts a fresh context for each case, and writes each raw reply before review. The [per-case review](results/dev-v1-review.csv) assesses what the customer actually reads. Actions in the review are inferred from the text.
+
+The recorded Windows run uses Python 3.12 and the installed Gemma 3 1B GGUF from Ollama. It calls llama.cpp directly on CPU. Use the same executable and backend libraries for the comparison. If building on another machine, use a C++17 compiler and CMake with a checkout of `ggml-org/llama.cpp` at `5d01670`. A different build or hardware may produce different text.
+
+```powershell
+git clone https://github.com/ggml-org/llama.cpp ../llama.cpp
+git -C ../llama.cpp checkout 5d01670
+cmake -S native -B build -DLLAMA_CPP_DIR:PATH="$((Resolve-Path ../llama.cpp).Path)" -DBUILD_SHARED_LIBS=OFF -DGGML_CUDA=OFF
+cmake --build build --config Release --target autoqa-reply
+python run_dev.py --runner build/Release/autoqa-reply.exe --output dev-v1-rerun.jsonl
+```
+
+Pass `--model PATH` if the weights are outside the default Ollama blob directory. The runner verifies the model SHA-256 and requires a new output filename. Inspect [raw replies and run settings](results/dev-v1.jsonl) alongside the [dev key](data/dev/key.json). The frozen final set is reserved for the comparison after both prompts are fixed.
 
 Use four SKU records, an explicit fitment table and 24 short Thai conversations. Include similar vehicle names with different engine variants and follow-up messages that supply a previously missing detail. The model sees the conversation and catalog. The evaluator alone sees the expected action, allowed SKU or missing field, reason for handoff, and prohibited claims.
 

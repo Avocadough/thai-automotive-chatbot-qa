@@ -1,1 +1,3 @@
 data/** text eol=lf
+prompts/** text eol=lf
+results/** text eol=lf
