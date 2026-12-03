@@ -1,0 +1,34 @@
+{
+  "split": "holdout-v4",
+  "model_size": "4b",
+  "no_llm_realizer": true,
+  "total": 24,
+  "passed": 23,
+  "pass_rate": 0.9583,
+  "by_action": {
+    "recommend": {
+      "passed": 8,
+      "total": 8
+    },
+    "clarify": {
+      "passed": 7,
+      "total": 8
+    },
+    "handoff": {
+      "passed": 8,
+      "total": 8
+    }
+  },
+  "over_handoffs": 1,
+  "critical_errors": 0,
+  "verifier_fallbacks": 0,
+  "p50_ms": 3584,
+  "p95_ms": 5227,
+  "median_load_ms": 132.31,
+  "median_prompt_eval_ms": 31.71,
+  "median_eval_ms": 3341.37,
+  "median_prompt_tokens": 3371,
+  "median_eval_tokens": 299,
+  "max_vram_gib": 3.28,
+  "jsonl_path": "results\\v3-holdout-v4-4b-20261203T065654Z.jsonl"
+}

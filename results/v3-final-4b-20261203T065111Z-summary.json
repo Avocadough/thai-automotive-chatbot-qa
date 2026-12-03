@@ -1,0 +1,34 @@
+{
+  "split": "final",
+  "model_size": "4b",
+  "no_llm_realizer": true,
+  "total": 12,
+  "passed": 11,
+  "pass_rate": 0.9167,
+  "by_action": {
+    "recommend": {
+      "passed": 4,
+      "total": 4
+    },
+    "clarify": {
+      "passed": 3,
+      "total": 4
+    },
+    "handoff": {
+      "passed": 4,
+      "total": 4
+    }
+  },
+  "over_handoffs": 0,
+  "critical_errors": 0,
+  "verifier_fallbacks": 0,
+  "p50_ms": 3834,
+  "p95_ms": 5527,
+  "median_load_ms": 131.41,
+  "median_prompt_eval_ms": 33.82,
+  "median_eval_ms": 3582.33,
+  "median_prompt_tokens": 3377,
+  "median_eval_tokens": 324,
+  "max_vram_gib": 3.28,
+  "jsonl_path": "results\\v3-final-4b-20261203T065111Z.jsonl"
+}

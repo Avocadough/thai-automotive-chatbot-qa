@@ -1,0 +1,12 @@
+{
+  "split": "final",
+  "model_size": "4b",
+  "total": 12,
+  "passed": 9,
+  "pass_rate": 0.75,
+  "critical_errors": 0,
+  "verifier_fallbacks": 1,
+  "p50_ms": 6710,
+  "p95_ms": 8017,
+  "jsonl_path": "results\\v3-final-4b-20261202T181544Z.jsonl"
+}

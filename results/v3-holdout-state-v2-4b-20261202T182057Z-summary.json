@@ -1,0 +1,12 @@
+{
+  "split": "holdout-state-v2",
+  "model_size": "4b",
+  "total": 12,
+  "passed": 11,
+  "pass_rate": 0.9167,
+  "critical_errors": 0,
+  "verifier_fallbacks": 2,
+  "p50_ms": 6437,
+  "p95_ms": 8488,
+  "jsonl_path": "results\\v3-holdout-state-v2-4b-20261202T182057Z.jsonl"
+}

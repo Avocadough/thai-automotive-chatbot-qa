@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thai Automotive Chatbot — Neuro-Symbolic Copilot & HITL Console</title>
+  <style>
+    :root { --bg: #0f172a; --panel: #1e293b; --border: #334155; --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: grid; grid-template-columns: 1.1fr 1fr; height: 100vh; }
+    .pane { display: flex; flex-direction: column; border-right: 1px solid var(--border); padding: 16px; overflow: hidden; }
+    h2 { margin: 0 0 10px; font-size: 16px; color: var(--accent); }
+    .controls { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    select, input, button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+    button { background: #0284c7; border-color: #0284c7; cursor: pointer; font-weight: 600; }
+    button.warn { background: #b45309; border-color: #b45309; }
+    button.ok { background: #15803d; border-color: #15803d; }
+    .chat-box { flex: 1; overflow-y: auto; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { max-width: 82%; padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.45; }
+    .msg.user { align-self: flex-end; background: #1d4ed8; }
+    .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+    .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .quick button { background: #334155; border-color: #475569; font-size: 12px; padding: 4px 10px; }
+    .input-row { display: flex; gap: 8px; margin-top: 10px; }
+    .input-row input { flex: 1; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; font-size: 13px; }
+    pre { margin: 6px 0 0; white-space: pre-wrap; font-size: 12px; color: #cbd5e1; max-height: 180px; overflow-y: auto; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #334155; }
+    .badge.ok { background: #166534; }
+    .badge.warn { background: #92400e; }
+  </style>
+</head>
+<body>
+  <div class="pane">
+    <h2>1. Customer Chat Simulator (LINE OA / Web)</h2>
+    <div class="controls">
+      <input id="sessionId" value="demo-shop-01" style="width:130px" />
+      <select id="catalogMode">
+        <option value="thai_real">Real Thai Catalog (20+ รุ่น)</option>
+        <option value="synthetic">Synthetic Demo Catalog</option>
+      </select>
+      <select id="operatingMode">
+        <option value="auto">Auto-Reply (Verifier Guarded)</option>
+        <option value="copilot">Shadow / Copilot Mode (Draft Only)</option>
+      </select>
+      <select id="modelSize">
+        <option value="4b">Typhoon 2.5 4B</option>
+        <option value="12b">Typhoon 2.1 12B</option>
+      </select>
+    </div>
+    <div id="chatBox" class="chat-box"></div>
+    <div id="quickBox" class="quick"></div>
+    <div class="input-row">
+      <input id="userInput" placeholder="พิมพ์ข้อความลูกค้า เช่น รีโว่ ปี 2564 เครื่อง 2.4 ดีเซล..." />
+      <button onclick="sendMsg()">ส่ง</button>
+    </div>
+  </div>
+
+  <div class="pane" style="overflow-y:auto">
+    <h2>2. Staff Copilot & HITL Console</h2>
+    <div class="card">
+      <div>สถานะ: <span id="statusBadge" class="badge ok">BOT_ACTIVE</span> · <span id="sourceBadge" class="badge">-</span></div>
+      <div id="decisionSummary" style="margin-top:6px;color:var(--muted)">รอข้อความแรก...</div>
+    </div>
+    <div class="card">
+      <strong>Vehicle Frame & Evidence</strong>
+      <pre id="stateJson">{}</pre>
+    </div>
+    <div class="card" id="copilotCard" style="display:none">
+      <strong>Copilot Draft (ยังไม่ได้ส่งให้ลูกค้า)</strong>
+      <textarea id="copilotDraft" style="width:100%;height:65px;margin-top:6px;background:#0b1120;color:#fff;border:1px solid var(--border);border-radius:6px;padding:8px"></textarea>
+      <div style="margin-top:6px"><button class="ok" onclick="approveCopilot()">อนุมัติและส่งข้อความนี้</button></div>
+    </div>
+    <div class="card">
+      <strong>Handoff Queue (Human-in-the-Loop)</strong>
+      <button onclick="refreshHandoffs()" style="float:right;padding:3px 8px;font-size:11px">รีเฟรช</button>
+      <div id="handoffList" style="margin-top:10px;color:var(--muted)">ยังไม่มีคิวส่งต่อ</div>
+    </div>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById('chatBox');
+    const quickBox = document.getElementById('quickBox');
+
+    function addBubble(role, text) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMsg(overrideText) {
+      const inp = document.getElementById('userInput');
+      const text = overrideText || inp.value.trim();
+      if (!text) return;
+      if (!overrideText) inp.value = '';
+      addBubble('user', text);
+      quickBox.innerHTML = '';
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          session_id: document.getElementById('sessionId').value,
+          message: text,
+          catalog_mode: document.getElementById('catalogMode').value,
+          operating_mode: document.getElementById('operatingMode').value,
+          model_size: document.getElementById('modelSize').value
+        })
+      });
+      const data = await res.json();
+      document.getElementById('statusBadge').textContent = data.mode || 'BOT_ACTIVE';
+      document.getElementById('sourceBadge').textContent = data.reply_source || '-';
+
+      if (data.bot_suppressed) {
+        document.getElementById('decisionSummary').textContent = data.message;
+        return;
+      }
+
+      document.getElementById('decisionSummary').textContent =
+        `Action: ${data.decision.action} | SKU: ${data.decision.sku || '-'} | Verifier: ${data.verification.passed}`;
+      document.getElementById('stateJson').textContent = JSON.stringify(data.extraction, null, 2);
+
+      if (data.operating_mode === 'copilot') {
+        document.getElementById('copilotCard').style.display = 'block';
+        document.getElementById('copilotDraft').value = data.draft_reply;
+      } else {
+        document.getElementById('copilotCard').style.display = 'none';
+        addBubble('assistant', data.reply);
+      }
+
+      if (data.quick_replies && data.quick_replies.items) {
+        data.quick_replies.items.forEach(it => {
+          const b = document.createElement('button');
+          b.textContent = it.action.label;
+          b.onclick = () => sendMsg(it.action.text);
+          quickBox.appendChild(b);
+        });
+      }
+      refreshHandoffs();
+    }
+
+    async function approveCopilot() {
+      const text = document.getElementById('copilotDraft').value.trim();
+      if (!text) return;
+      await fetch('/api/staff/reply', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ session_id: document.getElementById('sessionId').value, message: text })
+      });
+      addBubble('assistant', text);
+      document.getElementById('copilotCard').style.display = 'none';
+    }
+
+    async function refreshHandoffs() {
+      const res = await fetch('/api/handoffs');
+      const data = await res.json();
+      const box = document.getElementById('handoffList');
+      if (!data.tickets || !data.tickets.length) {
+        box.textContent = 'ยังไม่มีคิวส่งต่อ';
+        return;
+      }
+      box.innerHTML = data.tickets.slice(0, 5).map(t => `
+        <div style="border-top:1px solid #334155;padding:8px 0">
+          <strong>${t.ticket_id}</strong> [${t.status}] — ${t.reason || ''}<br/>
+          <small>Commercial: ${(t.commercial||[]).join(', ') || '-'}</small><br/>
+          <button class="warn" style="margin-top:4px;padding:3px 8px;font-size:11px" onclick="takeover('${t.ticket_id}')">รับช่วงคุยต่อ (Lock Bot)</button>
+          <button class="ok" style="margin-top:4px;padding:3px 8px;font-size:11px" onclick="release('${t.ticket_id}')">คืนให้บอต</button>
+        </div>
+      `).join('');
+    }
+
+    async function takeover(tid) {
+      await fetch(`/api/handoffs/${tid}/takeover`, {method: 'POST', body: '{}'});
+      document.getElementById('statusBadge').textContent = 'HUMAN_TAKEOVER';
+      refreshHandoffs();
+    }
+
+    async function release(tid) {
+      await fetch(`/api/handoffs/${tid}/release`, {method: 'POST', body: '{}'});
+      document.getElementById('statusBadge').textContent = 'BOT_ACTIVE';
+      refreshHandoffs();
+    }
+  </script>
+</body>
+</html>

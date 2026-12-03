@@ -1,0 +1,12 @@
+{
+  "split": "dev",
+  "model_size": "4b",
+  "total": 12,
+  "passed": 11,
+  "pass_rate": 0.9167,
+  "critical_errors": 0,
+  "verifier_fallbacks": 2,
+  "p50_ms": 6260,
+  "p95_ms": 9093,
+  "jsonl_path": "results\\v3-dev-4b-20261202T181414Z.jsonl"
+}

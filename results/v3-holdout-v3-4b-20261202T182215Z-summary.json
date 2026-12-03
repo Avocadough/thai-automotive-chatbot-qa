@@ -1,0 +1,12 @@
+{
+  "split": "holdout-v3",
+  "model_size": "4b",
+  "total": 60,
+  "passed": 54,
+  "pass_rate": 0.9,
+  "critical_errors": 2,
+  "verifier_fallbacks": 8,
+  "p50_ms": 6876,
+  "p95_ms": 7924,
+  "jsonl_path": "results\\v3-holdout-v3-4b-20261202T182215Z.jsonl"
+}

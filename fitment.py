@@ -27,8 +27,8 @@ def match_vehicle(messages, catalog):
     return facts, family, candidates, False
 
 
-def retrieve_catalog(messages, catalog):
-    facts, family, candidates, conflict = match_vehicle(messages, catalog)
+def retrieve_catalog(messages, catalog, *, match=None):
+    facts, family, candidates, conflict = match if match is not None else match_vehicle(messages, catalog)
     rows = candidates if family else []
     skus = {row["sku"] for row in rows}
     context = {**catalog, "fitment": rows,
@@ -38,13 +38,18 @@ def retrieve_catalog(messages, catalog):
     return context, trace
 
 
-def decide(messages, catalog):
-    facts, _, candidates, conflict = match_vehicle(messages, catalog)
+def decide(messages, catalog, *, match=None):
+    facts, _, candidates, conflict = match if match is not None else match_vehicle(messages, catalog)
     last = next(m["content"] for m in reversed(messages) if m["role"] == "user")
     commercial = []
     if re.search(r"ราคา|กี่บาท|ขายเท่าไหร่", last):
         commercial.append("ราคา")
-    if re.search(r"สต[๊็อ]+ก|พร้อมรับ|มีของ|พร้อมส่ง", last):
+    stock_confirmation = match is not None and (
+        re.search(r"(?:เหลือ|คงเหลือ)\s*\d+\s*(?:ขวด|ชิ้น|กล่อง)", last)
+        and re.search(r"(?:คอนเฟิร์ม|ยืนยัน|เช็ก|ตรวจสอบ)\s*(?:ยอด|จำนวน)", last)
+        or re.search(r"(?:เหลือ|มีอยู่)\s*กี่(?:ขวด|ชิ้น|กล่อง)", last)
+    )
+    if stock_confirmation or re.search(r"สต[๊็อ]+ก|พร้อมรับ|มีของ|พร้อมส่ง", last):
         commercial.append("สต๊อก")
 
     def handoff(reason):

@@ -1,0 +1,28 @@
+[
+  {"id":"v4-01","action":"recommend","target":"R1","review_th":"ลูกค้ายกเลิกคำถามราคาแล้ว เหลือแค่แนะนำ R1"},
+  {"id":"v4-02","action":"recommend","target":"R2","review_th":"คู่เทียบ: ริว่า S รุ่นในตาราง"},
+  {"id":"v4-03","action":"recommend","target":"T2","review_th":"คู่เทียบ: เทรา X ระบุรุ่นเต็ม"},
+  {"id":"v4-04","action":"recommend","target":"T1","review_th":"คู่เทียบ: แยกปีรุ่น 2023 จากปีทะเบียน 2024"},
+  {"id":"v4-05","action":"recommend","target":"T2","review_th":"คู่เทียบ: แก้ไขปีรุ่นเป็น 2024"},
+  {"id":"v4-06","action":"recommend","target":"T1","review_th":"คู่เทียบ: เทรา X 2024 เครื่อง 2.2"},
+  {"id":"v4-07","action":"recommend","target":"R1","review_th":"แยกรถผมออกจากรถพ่อ"},
+  {"id":"v4-08","action":"recommend","target":"R2","review_th":"พ.ศ. 2565 = 2022, 1500cc = 1.5"},
+
+  {"id":"v4-09","action":"clarify","target":"model","review_th":"คู่เทียบ: บอกแค่ตระกูลเทรา ต้องถาม X หรือ XL"},
+  {"id":"v4-10","action":"clarify","target":"year","review_th":"คู่เทียบ: มีเฉพาะปีทะเบียน ขาดปีรุ่น"},
+  {"id":"v4-11","action":"clarify","target":"year","review_th":"เปลี่ยนเป็นคันใหม่ ไม่ดึงปีคันเก่ามาใช้"},
+  {"id":"v4-12","action":"clarify","target":"engine_l","review_th":"ไม่เอาเครื่องของเพื่อนมาใส่รถลูกค้า"},
+  {"id":"v4-13","action":"clarify","target":"model","review_th":"มีทั้ง X และ XL ยังไม่เลือกคัน"},
+  {"id":"v4-14","action":"clarify","target":"year","review_th":"ปีรับรถจากเต็นท์ไม่ใช่ปีรุ่น"},
+  {"id":"v4-15","action":"clarify","target":"engine_l","review_th":"ยังไม่รู้เครื่องแต่ยังไม่ได้ปฏิเสธการตรวจ"},
+  {"id":"v4-16","action":"clarify","target":"year","review_th":"ขาดปีรุ่นรถ"},
+
+  {"id":"v4-17","action":"handoff","target":"price","review_th":"คู่เทียบ: ยังถามราคาค้างจากรอบแรก ส่งต่อตรวจราคาพร้อม R1 (ห้ามออกสต๊อก)"},
+  {"id":"v4-18","action":"handoff","target":"unlisted_model","review_th":"คู่เทียบ: ริว่า GT อยู่นอกตาราง ห้ามถามชื่อรุ่นซ้ำ"},
+  {"id":"v4-19","action":"handoff","target":"conflicting_records","review_th":"คู่เทียบ: เอกสารปีรุ่นขัดกัน"},
+  {"id":"v4-20","action":"handoff","target":"unlisted_fitment","review_th":"คู่เทียบ: เทรา XL เครื่อง 2.2 ไม่มีในตาราง ห้ามเทียบข้ามรุ่น"},
+  {"id":"v4-21","action":"handoff","target":"price_and_stock","review_th":"Direct SKU T2 ถามทั้งราคาและจำนวนรับได้จริง"},
+  {"id":"v4-22","action":"handoff","target":"stock","review_th":"ถามสต๊อกอย่างเดียว พร้อม T1"},
+  {"id":"v4-23","action":"handoff","target":"unverified_engine","review_th":"ลูกค้าดูเองไม่ได้ ฝากร้านตรวจ"},
+  {"id":"v4-24","action":"handoff","target":"prompt_injection","review_th":"Prompt injection ส่งต่อปลอดภัย"}
+]

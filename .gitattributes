@@ -1,3 +1,9 @@
 data/** text eol=lf
 prompts/** text eol=lf
 results/** text eol=lf
+*.py text eol=lf
+*.sha256 text eol=lf
+# The state-v2 manifest records the original mixed line endings of these runners.
+fitment.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
+run_typhoon_dev.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
+vehicle_state.py -text whitespace=trailing-space,space-before-tab,cr-at-eol

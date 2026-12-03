@@ -1,0 +1,41 @@
+{
+  "products": [
+    {"sku": "OIL-0W20-SYN-4L", "name": "สังเคราะห์แท้ 100% 0W-20 API SP / ILSAC GF-6A (4 ลิตร)", "viscosity": "0W-20", "api_spec": "API SP / ILSAC GF-6A", "pack_l": 4.0},
+    {"sku": "OIL-0W20-SYN-1L", "name": "สังเคราะห์แท้ 100% 0W-20 API SP / ILSAC GF-6A (1 ลิตร)", "viscosity": "0W-20", "api_spec": "API SP / ILSAC GF-6A", "pack_l": 1.0},
+    {"sku": "OIL-5W30-SYN-4L", "name": "สังเคราะห์แท้ 100% 5W-30 API SP (4 ลิตร)", "viscosity": "5W-30", "api_spec": "API SP", "pack_l": 4.0},
+    {"sku": "OIL-5W30-SYN-1L", "name": "สังเคราะห์แท้ 100% 5W-30 API SP (1 ลิตร)", "viscosity": "5W-30", "api_spec": "API SP", "pack_l": 1.0},
+    {"sku": "OIL-5W30-DSL-6L", "name": "ดีเซลสังเคราะห์ 5W-30 ACEA C3 / API CK-4 (6 ลิตร)", "viscosity": "5W-30", "api_spec": "ACEA C3 / API CK-4", "pack_l": 6.0},
+    {"sku": "OIL-5W30-DSL-1L", "name": "ดีเซลสังเคราะห์ 5W-30 ACEA C3 / API CK-4 (1 ลิตร)", "viscosity": "5W-30", "api_spec": "ACEA C3 / API CK-4", "pack_l": 1.0},
+    {"sku": "OIL-10W30-DSL-6L", "name": "ดีเซลกึ่งสังเคราะห์ 10W-30 API CI-4 / CK-4 (6 ลิตร)", "viscosity": "10W-30", "api_spec": "API CI-4 / CK-4", "pack_l": 6.0},
+    {"sku": "OIL-0W16-HEV-4L", "name": "สังเคราะห์แท้ไฮบริด 0W-16 API SP / ILSAC GF-6B (4 ลิตร)", "viscosity": "0W-16", "api_spec": "API SP / ILSAC GF-6B", "pack_l": 4.0}
+  ],
+  "fitment": [
+    {"make": "Toyota", "model": "Yaris Ativ", "year_from": 2017, "year_to": 2025, "engine_l": "1.2", "fuel_type": "gasoline", "capacity_l": 3.5, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["ยาริส เอทีฟ", "ยาริส", "ativ", "yaris ativ", "เอทีฟ"]},
+    {"make": "Toyota", "model": "Vios", "year_from": 2013, "year_to": 2022, "engine_l": "1.5", "fuel_type": "gasoline", "capacity_l": 3.7, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["วีออส", "vios", "โตโยต้า วีออส"]},
+    {"make": "Toyota", "model": "Corolla Altis", "year_from": 2014, "year_to": 2025, "engine_l": "1.6", "fuel_type": "gasoline", "capacity_l": 4.2, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L + 1 x 1L", "aliases": ["อัลติส", "altis", "corolla altis", "โคโรลล่า อัลติส"]},
+    {"make": "Toyota", "model": "Corolla Altis", "year_from": 2014, "year_to": 2025, "engine_l": "1.8", "fuel_type": "gasoline", "capacity_l": 4.2, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L + 1 x 1L", "aliases": ["อัลติส", "altis", "corolla altis"]},
+    {"make": "Toyota", "model": "Corolla Altis", "year_from": 2019, "year_to": 2025, "engine_l": "1.8", "fuel_type": "hybrid", "capacity_l": 4.2, "sku": "OIL-0W16-HEV-4L", "pack_recommendation": "1 x 4L + 1 x 1L", "aliases": ["อัลติส ไฮบริด", "altis hybrid", "altis hev"]},
+    {"make": "Toyota", "model": "Hilux Revo", "year_from": 2015, "year_to": 2025, "engine_l": "2.4", "fuel_type": "diesel", "capacity_l": 7.5, "sku": "OIL-5W30-DSL-6L", "pack_recommendation": "1 x 6L + 2 x 1L", "aliases": ["รีโว่", "revo", "hilux revo", "ไฮลักซ์ รีโว่"]},
+    {"make": "Toyota", "model": "Hilux Revo", "year_from": 2015, "year_to": 2025, "engine_l": "2.8", "fuel_type": "diesel", "capacity_l": 7.5, "sku": "OIL-5W30-DSL-6L", "pack_recommendation": "1 x 6L + 2 x 1L", "aliases": ["รีโว่ 2.8", "revo 2.8"]},
+    {"make": "Toyota", "model": "Fortuner", "year_from": 2015, "year_to": 2025, "engine_l": 2.4, "fuel_type": "diesel", "capacity_l": 7.5, "sku": "OIL-5W30-DSL-6L", "pack_recommendation": "1 x 6L + 2 x 1L", "aliases": ["ฟอร์จูนเนอร์", "fortuner", "ฟอจูนเนอร์"]},
+    {"make": "Toyota", "model": "Fortuner", "year_from": 2015, "year_to": 2025, "engine_l": "2.8", "fuel_type": "diesel", "capacity_l": 7.5, "sku": "OIL-5W30-DSL-6L", "pack_recommendation": "1 x 6L + 2 x 1L", "aliases": ["ฟอร์จูนเนอร์ 2.8", "fortuner 2.8"]},
+    {"make": "Honda", "model": "City", "year_from": 2014, "year_to": 2019, "engine_l": "1.5", "fuel_type": "gasoline", "capacity_l": 3.7, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["ซิตี้", "city", "ฮอนด้า ซิตี้"]},
+    {"make": "Honda", "model": "City", "year_from": 2020, "year_to": 2025, "engine_l": "1.0", "fuel_type": "gasoline", "capacity_l": 3.6, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["ซิตี้ เทอร์โบ", "city turbo", "ซิตี้ 1.0"]},
+    {"make": "Honda", "model": "City", "year_from": 2020, "year_to": 2025, "engine_l": "1.5", "fuel_type": "hybrid", "capacity_l": 3.4, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["ซิตี้ e:hev", "city hev", "ซิตี้ ไฮบริด"]},
+    {"make": "Honda", "model": "Civic", "year_from": 2016, "year_to": 2021, "engine_l": "1.8", "fuel_type": "gasoline", "capacity_l": 3.7, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["ซีวิค", "civic", "civic fc", "ซีวิค fc", "fk"]},
+    {"make": "Honda", "model": "Civic", "year_from": 2016, "year_to": 2025, "engine_l": "1.5", "fuel_type": "gasoline", "capacity_l": 3.5, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["ซีวิค เทอร์โบ", "civic fe", "civic rs"]},
+    {"make": "Honda", "model": "HR-V", "year_from": 2014, "year_to": 2021, "engine_l": "1.8", "fuel_type": "gasoline", "capacity_l": 3.7, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["เอชอาร์วี", "hrv", "hr-v"]},
+    {"make": "Honda", "model": "CR-V", "year_from": 2017, "year_to": 2025, "engine_l": "2.4", "fuel_type": "gasoline", "capacity_l": 4.4, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L + 1 x 1L", "aliases": ["ซีอาร์วี", "crv", "cr-v"]},
+    {"make": "Isuzu", "model": "D-Max", "year_from": 2016, "year_to": 2025, "engine_l": "1.9", "fuel_type": "diesel", "capacity_l": 6.5, "sku": "OIL-5W30-DSL-6L", "pack_recommendation": "1 x 6L + 1 x 1L", "aliases": ["ดีแม็ก", "ดีแมกซ์", "dmax", "d-max", "บลูเพาเวอร์"]},
+    {"make": "Isuzu", "model": "D-Max", "year_from": 2016, "year_to": 2025, "engine_l": "3.0", "fuel_type": "diesel", "capacity_l": 7.0, "sku": "OIL-10W30-DSL-6L", "pack_recommendation": "1 x 6L + 1 x 1L", "aliases": ["ดีแม็ก 3.0", "dmax 3.0"]},
+    {"make": "Mazda", "model": "Mazda 2", "year_from": 2015, "year_to": 2025, "engine_l": "1.3", "fuel_type": "gasoline", "capacity_l": 4.2, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L + 1 x 1L", "aliases": ["มาสด้า 2", "มาสด้า2", "mazda2"]},
+    {"make": "Mazda", "model": "Mazda 2", "year_from": 2015, "year_to": 2022, "engine_l": "1.5", "fuel_type": "diesel", "capacity_l": 5.1, "sku": "OIL-5W30-DSL-6L", "pack_recommendation": "1 x 6L", "aliases": ["มาสด้า 2 ดีเซล", "mazda2 diesel"]},
+    {"make": "Mazda", "model": "CX-5", "year_from": 2014, "year_to": 2025, "engine_l": "2.0", "fuel_type": "gasoline", "capacity_l": 4.2, "sku": "OIL-5W30-SYN-4L", "pack_recommendation": "1 x 4L + 1 x 1L", "aliases": ["ซีเอ็กซ์ 5", "cx5", "cx-5"]},
+    {"make": "Mitsubishi", "model": "Xpander", "year_from": 2018, "year_to": 2025, "engine_l": "1.5", "fuel_type": "gasoline", "capacity_l": 4.0, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["เอ็กซ์แพนเดอร์", "xpander", "เอ็กแพนเดอร์"]},
+    {"make": "Mitsubishi", "model": "Triton", "year_from": 2015, "year_to": 2025, "engine_l": "2.4", "fuel_type": "diesel", "capacity_l": 8.0, "sku": "OIL-5W30-DSL-6L", "pack_recommendation": "1 x 6L + 2 x 1L", "aliases": ["ไทรทัน", "triton", "ไททัน"]},
+    {"make": "Ford", "model": "Ranger", "year_from": 2018, "year_to": 2025, "engine_l": "2.0", "fuel_type": "diesel", "capacity_l": 6.7, "sku": "OIL-5W30-DSL-6L", "pack_recommendation": "1 x 6L + 1 x 1L", "aliases": ["เรนเจอร์", "ranger", "ฟอร์ด เรนเจอร์"]},
+    {"make": "Nissan", "model": "Almera", "year_from": 2020, "year_to": 2025, "engine_l": "1.0", "fuel_type": "gasoline", "capacity_l": 3.0, "sku": "OIL-5W30-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["อัลเมร่า", "almera", "อัลเมรา"]},
+    {"make": "Suzuki", "model": "Swift", "year_from": 2018, "year_to": 2025, "engine_l": "1.2", "fuel_type": "gasoline", "capacity_l": 3.3, "sku": "OIL-0W20-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["สวิฟท์", "swift", "สวิฟ"]},
+    {"make": "MG", "model": "ZS", "year_from": 2017, "year_to": 2025, "engine_l": "1.5", "fuel_type": "gasoline", "capacity_l": 4.0, "sku": "OIL-5W30-SYN-4L", "pack_recommendation": "1 x 4L", "aliases": ["เอ็มจี แซดเอส", "mg zs", "zs"]}
+  ]
+}
