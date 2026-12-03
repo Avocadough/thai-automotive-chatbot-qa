@@ -1,6 +1,5 @@
-"""Phase 2: Normalized SQLite Thai Automotive Catalog, Hybrid Alias Search, and ERP Tool Interface."""
+"""SQLite fitment catalog, model aliases and a simulated inventory lookup."""
 import json
-import math
 from pathlib import Path
 import sqlite3
 from typing import Any, Dict, List, Optional
@@ -25,7 +24,7 @@ class ERPClient:
 
     def __init__(self, live_enabled: bool = False, mock_inventory: Optional[Dict[str, Dict[str, Any]]] = None):
         self.live_enabled = live_enabled
-        self.mock_inventory = mock_inventory or {
+        self.mock_inventory = mock_inventory if mock_inventory is not None else {
             "OIL-0W20-SYN-4L": {"price_thb": 1450, "stock_qty": 18},
             "OIL-5W30-DSL-6L": {"price_thb": 1890, "stock_qty": 12},
             "R1": {"price_thb": 890, "stock_qty": 9},
@@ -153,7 +152,7 @@ class ThaiAutoCatalogDB:
         return None
 
     def resolve_model_alias(self, query: str, top_k: int = 3) -> List[Dict[str, Any]]:
-        """Hybrid Exact + Substring + Trigram-BM25 style scorer for Thai/English vehicle aliases."""
+        """Rank suggestions by exact match, substring overlap and trigram Jaccard similarity."""
         q = query.strip().lower()
         if not q or self.is_brand_only(q):
             return []
@@ -173,3 +172,11 @@ class ThaiAutoCatalogDB:
 
         ranked = sorted(best_by_model.items(), key=lambda kv: kv[1], reverse=True)
         return [{"model": m, "score": s} for m, s in ranked[:top_k] if s >= 0.25]
+
+    def exact_model_alias(self, query: str) -> Optional[str]:
+        """Return a catalog model only when the supplied alias identifies exactly one."""
+        rows = self.conn.execute(
+            "SELECT DISTINCT canonical_model FROM vehicle_aliases WHERE alias = ? COLLATE NOCASE",
+            (query.strip(),),
+        ).fetchall()
+        return rows[0][0] if len(rows) == 1 else None

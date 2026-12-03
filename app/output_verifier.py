@@ -23,7 +23,7 @@ _STAFF_MENTION_RE = re.compile(r"พนักงาน|เจ้าหน้า�
 
 
 def render_safe_template(decision: PolicyDecision, products: List[Dict[str, Any]]) -> str:
-    """Deterministic, zero-hallucination Thai template for any PolicyDecision."""
+    """Render a Thai reply from the selected action and catalog records."""
     prod_map = {p["sku"]: p.get("name", p["sku"]) for p in products}
 
     if decision.action == "handoff":

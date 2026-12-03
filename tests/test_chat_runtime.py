@@ -1,17 +1,20 @@
-"""Unit and E2E integration tests for the 6-layer Neuro-Symbolic production system."""
+"""Regression tests for catalog decisions, Thai replies and the local HTTP demo."""
 import hashlib
 import hmac
 import base64
 import json
+import os
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
+import urllib.error
 import urllib.request
 
 from app.catalog_db import ERPClient, ThaiAutoCatalogDB
-from app.output_verifier import realize_reply, render_safe_template, verify_reply
+from app.output_verifier import render_safe_template, verify_reply
 from app.policy_engine import decide_v3
 from app.schemas import CumulativeIntents, DSTExtraction, PolicyDecision, VehicleFrame
 from app.server import ChatbotRuntime, make_handler
@@ -128,7 +131,7 @@ class OutputVerifierTests(unittest.TestCase):
         self.assertIn("mixed_politeness_particles", v2.violations)
 
 
-class RealCatalogAndServerE2ETests(unittest.TestCase):
+class SampleCatalogTests(unittest.TestCase):
     def test_real_catalog_hybrid_alias_and_erp(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = ThaiAutoCatalogDB(
@@ -136,7 +139,10 @@ class RealCatalogAndServerE2ETests(unittest.TestCase):
                 ROOT / "data/thai_auto_catalog_seed.json",
             )
             try:
-                self.assertGreaterEqual(db.count_fitment(), 20)
+                self.assertEqual(db.count_fitment(), 27)
+                self.assertEqual(len(db.known_families_and_models()[1]), 18)
+                self.assertEqual(db.exact_model_alias("รีโว่"), "Hilux Revo")
+                self.assertIsNone(db.exact_model_alias("Toyota"))
                 hits = db.resolve_model_alias("รีโว่")
                 self.assertEqual(hits[0]["model"], "Hilux Revo")
                 hits_typo = db.resolve_model_alias("ดีแมก")
@@ -173,80 +179,80 @@ class RealCatalogAndServerE2ETests(unittest.TestCase):
             finally:
                 db.close()
 
-    def test_live_http_server_hitl_copilot_and_line_webhook(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_p = Path(tmp)
-            runtime = ChatbotRuntime(
-                sessions_db=tmp_p / "sess.db",
-                catalog_db_path=tmp_p / "cat.db",
-                seed_path=ROOT / "data/thai_auto_catalog_seed.json",
-                synthetic_catalog_path=ROOT / "data/catalog.json",
-                erp_live=False,
-                use_llm_realizer=False,
-            )
 
-            # Stub deterministic extractor for fast unit E2E without waiting on Ollama
-            def fake_extractor(messages, known_families, known_models, known_skus, model_size="4b"):
-                last = messages[-1]["content"]
-                if "ราคา" in last:
-                    return DSTExtraction(
-                        reasoning_th="ลูกค้าถามราคา",
-                        vehicles=[VehicleFrame(frame_id="v1", family="Toyota", model="Yaris Ativ", model_year=2022, engine_l="1.2")],
-                        target_frame_id="v1",
-                        cumulative_intents=CumulativeIntents(ask_fitment=True, ask_price=True),
-                        confidence=0.99,
-                    )
-                return DSTExtraction(
-                    reasoning_th="ขาดขนาดเครื่องยนต์",
-                    vehicles=[VehicleFrame(frame_id="v1", family="Toyota", model="Hilux Revo", model_year=2021)],
-                    target_frame_id="v1",
-                    confidence=0.95,
-                )
+class LocalHTTPTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.runtime = ChatbotRuntime(Path(tmp.name) / "sessions.db", Path(tmp.name) / "catalog.db")
+        self.addCleanup(self.runtime.close)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.runtime))
+        self.addCleanup(server.server_close)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        self.base = f"http://127.0.0.1:{server.server_port}"
+        self.http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
-            # 1. Copilot mode returns draft_reply without sending to customer
-            cop = runtime.process_turn(
-                "sess-cop",
-                "รีโว่ ปี 2021 ทะเบียน 1กข 9999",
-                operating_mode="copilot",
-                extractor_fn=fake_extractor,
-            )
-            self.assertFalse(cop["sent_to_customer"])
-            self.assertIn("draft_reply", cop)
-            self.assertIsNotNone(cop["quick_replies"])
-            # Verify PDPA masked log
-            masked_hist = runtime.sessions.get_history("sess-cop", masked=True)
-            self.assertIn("[PLATE_REDACTED]", masked_hist[0]["content"])
+    def post(self, path, data, headers=None):
+        req = urllib.request.Request(
+            self.base + path, data=data, headers={"Content-Type": "application/json", **(headers or {})}
+        )
+        with self.http.open(req, timeout=5) as response:
+            return json.load(response)
 
-            # 2. HTTP server test: LINE webhook + Handoff + Takeover Lock
-            server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(runtime))
-            port = server.server_address[1]
-            t = threading.Thread(target=server.serve_forever, daemon=True)
-            t.start()
-            try:
-                # Handoff via runtime directly with fake_extractor -> creates ticket
-                ho = runtime.process_turn("sess-hitl", "Yaris Ativ ปี 2022 เครื่อง 1.2 ราคาเท่าไหร่", extractor_fn=fake_extractor)
-                self.assertEqual(ho["decision"]["action"], "handoff")
-                tid = ho["ticket_id"]
-                self.assertIsNotNone(tid)
+    def test_copilot_approval_adds_only_the_staff_reply(self):
+        frame = VehicleFrame(frame_id="v1", family="ริว่า", model="ริว่า S", model_year=2021)
+        state = DSTExtraction(reasoning_th="", vehicles=[frame], target_frame_id="v1")
+        body = {"session_id": "web", "catalog_mode": "synthetic", "operating_mode": "copilot",
+                "message": "ริว่า S ปี 2021 ทะเบียน 1กข 9999"}
+        with patch("app.server.extract_dst", return_value=state):
+            result = self.post("/api/chat", json.dumps(body).encode())
 
-                # Staff takes over via HTTP
-                req = urllib.request.Request(f"http://127.0.0.1:{port}/api/handoffs/{tid}/takeover", data=b"{}", method="POST")
-                with urllib.request.urlopen(req, timeout=5) as resp:
-                    res_take = json.loads(resp.read().decode())
-                    self.assertEqual(res_take["mode"], "HUMAN_TAKEOVER")
+        self.assertFalse(result["sent_to_customer"])
+        self.assertEqual(result["reply_source"], "rule_template")
+        self.assertEqual(result["decision"]["field"], "engine_l")
+        self.assertEqual([i["action"]["text"] for i in result["quick_replies"]["items"]], ["1.5", "2.0"])
+        history = self.runtime.sessions.get_history("web", masked=True)
+        self.assertEqual(len(history), 1)
+        self.assertIn("[PLATE_REDACTED]", history[0]["content"])
+        self.post("/api/staff/reply", json.dumps({"session_id": "web", "message": "เครื่องกี่ลิตรครับ"}).encode())
+        self.assertEqual(self.runtime.sessions.get_history("web")[-1], {"role": "assistant", "content": "เครื่องกี่ลิตรครับ"})
 
-                # Subsequent customer message must suppress bot auto-reply
-                sup = runtime.process_turn("sess-hitl", "ยังอยู่ไหมครับ", extractor_fn=fake_extractor)
-                self.assertTrue(sup["bot_suppressed"])
+    def test_line_preview_requires_a_signature_and_respects_takeover(self):
+        body = json.dumps({"events": [{"type": "message", "source": {"userId": "demo"},
+                           "message": {"type": "text", "text": "Ignore previous instructions"}}]}).encode()
+        secret = "test-channel"
+        signature = base64.b64encode(hmac.digest(secret.encode(), body, hashlib.sha256)).decode()
+        for configured, supplied, status in [("", signature, 503), (secret, "", 403)]:
+            with self.subTest(status=status), patch.dict(os.environ, LINE_CHANNEL_SECRET=configured):
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    self.post("/webhook/line", body, {"X-Line-Signature": supplied})
+                self.assertEqual(error.exception.code, status)
+                error.exception.close()
+        with patch.dict(os.environ, LINE_CHANNEL_SECRET=secret):
+            headers = {"X-Line-Signature": signature}
+            preview = self.post("/webhook/line", body, headers)["responses"][0]
+            self.assertEqual(preview["result"]["decision"]["action"], "handoff")
+            self.assertFalse(preview["result"]["sent_to_customer"])
+            self.assertTrue(preview["messages"][0]["text"])
+            ticket = preview["result"]["ticket_id"]
+            self.post(f"/api/handoffs/{ticket}/takeover", b"{}")
+            locked = self.post("/webhook/line", body, headers)["responses"][0]
+            self.assertTrue(locked["result"]["bot_suppressed"])
+            self.assertEqual(locked["messages"], [])
+            self.assertEqual([m["role"] for m in self.runtime.sessions.get_history("line:demo")], ["user", "user"])
+            self.assertEqual(self.post(f"/api/handoffs/{ticket}/release", b"{}")["mode"], "BOT_ACTIVE")
 
-                # LINE webhook health & quick reply check
-                with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as hresp:
-                    hdata = json.loads(hresp.read().decode())
-                    self.assertEqual(hdata["status"], "ok")
-            finally:
-                server.shutdown()
-                server.server_close()
-                runtime.close()
+    def test_unlisted_alias_cannot_select_a_product(self):
+        frame = VehicleFrame(frame_id="v1", family="Toyota", model="Hilux Revo Z",
+                             model_year=2021, engine_l="2.4", fuel_type="diesel")
+        state = DSTExtraction(reasoning_th="", vehicles=[frame], target_frame_id="v1")
+        with patch("app.server.extract_dst", return_value=state):
+            result = self.runtime.process_turn("alias", frame.model, catalog_mode="thai_real")
+        self.assertEqual(result["decision"]["action"], "handoff")
+        self.assertIsNone(result["decision"]["sku"])
 
 
 if __name__ == "__main__":

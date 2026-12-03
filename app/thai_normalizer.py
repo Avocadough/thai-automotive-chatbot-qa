@@ -1,4 +1,4 @@
-"""Layer 1: Input Guardrail, PII Masking (PDPA), and Thai Automotive Hint Normalizer."""
+"""Input checks, masking patterns and Thai year, engine and fuel hints."""
 import re
 from typing import Any, Dict, List
 

@@ -1,4 +1,4 @@
-"""Phase 4: SQLite Persistent Session Store & HITL Staff Handoff Queue (PDPA-safe)."""
+"""Local SQLite chat history, masked message copies and staff handoff tickets."""
 import json
 from pathlib import Path
 import sqlite3
@@ -9,7 +9,7 @@ from app.thai_normalizer import mask_pii
 
 
 class SessionStore:
-    """Persistent store for customer chat sessions, PDPA-masked logs, and HITL handoff tickets."""
+    """Store the original messages for dialogue tracking and a masked view for review."""
 
     def __init__(self, db_path: Path):
         self.db_path = Path(db_path)

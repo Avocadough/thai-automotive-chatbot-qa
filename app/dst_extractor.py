@@ -1,4 +1,4 @@
-"""Layer 2: LLM-Driven Multi-Frame Dialogue State Tracker (FnCTOD + Frames + Reason-then-JSON)."""
+"""Extract vehicle ownership, fitment details and unresolved requests from Thai chat."""
 import json
 import re
 import time
@@ -136,6 +136,28 @@ def _extract_json_blob(text: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def _valid_state(payload: dict) -> bool:
+    """Check the fields used for routing before converting model output to vehicle frames."""
+    vehicles = payload.get("vehicles")
+    intents = payload.get("cumulative_intents")
+    if not isinstance(vehicles, list) or not isinstance(intents, dict):
+        return False
+    if not all(isinstance(value, bool) for value in intents.values()):
+        return False
+    if not isinstance(payload.get("ambiguous_target", False), bool):
+        return False
+    skus = payload.get("mentioned_skus", [])
+    if not isinstance(skus, list) or not all(isinstance(sku, str) for sku in skus):
+        return False
+    for vehicle in vehicles:
+        if not isinstance(vehicle, dict) or not isinstance(vehicle.get("is_customer_target"), bool):
+            return False
+        quotes = vehicle.get("evidence_quotes", [])
+        if not isinstance(quotes, list) or not all(isinstance(quote, str) for quote in quotes):
+            return False
+    return True
+
+
 def _to_int_or_none(val: Any) -> Optional[int]:
     if val is None or val == "":
         return None
@@ -236,11 +258,11 @@ def extract_dst(
 
     elapsed = round((time.perf_counter() - started) * 1000)
     parsed = _extract_json_blob(raw_reply)
-    if not isinstance(parsed, dict):
+    if not isinstance(parsed, dict) or not _valid_state(parsed):
         return DSTExtraction(
             reasoning_th="ผลสกัด JSON ไม่สมบูรณ์ จึงส่งต่อให้พนักงานตรวจสอบอย่างปลอดภัย",
             ambiguous_target=True,
-            parse_error="json_parse_failed",
+            parse_error="json_parse_failed" if not isinstance(parsed, dict) else "invalid_state_fields",
             raw_output=raw_reply,
             latency_ms=elapsed,
             telemetry=telemetry,
@@ -248,8 +270,6 @@ def extract_dst(
 
     vehicles: List[VehicleFrame] = []
     for idx, v in enumerate(parsed.get("vehicles") or []):
-        if not isinstance(v, dict):
-            continue
         vehicles.append(
             VehicleFrame(
                 frame_id=str(v.get("frame_id") or f"v{idx+1}"),

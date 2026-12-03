@@ -1,4 +1,5 @@
-"""Phase 4 & 5: Production Web Server, LINE OA Webhook, and HITL Staff Copilot Console."""
+"""Local chat simulator, staff review console and LINE webhook preview."""
+import argparse
 import base64
 import hashlib
 import hmac
@@ -35,15 +36,15 @@ def build_line_quick_replies(decision: PolicyDecision) -> Optional[Dict[str, Any
 
 def verify_line_signature(body_bytes: bytes, signature_header: str, secret: str) -> bool:
     """Verify X-Line-Signature HMAC-SHA256."""
-    if not secret:
-        return True
+    if not secret or not signature_header or not signature_header.isascii():
+        return False
     mac = hmac.new(secret.encode("utf-8"), body_bytes, hashlib.sha256).digest()
     expected = base64.b64encode(mac).decode("utf-8")
     return hmac.compare_digest(expected, signature_header or "")
 
 
 class ChatbotRuntime:
-    """Dependency container for the 6-layer production chatbot server."""
+    """Run one chat turn against a catalog and the session's conversation history."""
 
     def __init__(
         self,
@@ -52,7 +53,7 @@ class ChatbotRuntime:
         seed_path: Optional[Path] = None,
         synthetic_catalog_path: Optional[Path] = None,
         erp_live: bool = False,
-        use_llm_realizer: bool = True,
+        use_llm_realizer: bool = False,
     ):
         self.sessions = SessionStore(sessions_db or (ROOT / "data/runtime_sessions.db"))
         self.real_catalog = ThaiAutoCatalogDB(
@@ -126,7 +127,7 @@ class ChatbotRuntime:
                 known_skus=skus,
                 model_size=model_size,
             )
-            # Hybrid Alias Resolution assist for Thai real catalog if model is missing/unmatched
+            # Only a unique, exact alias can establish a model for fitment.
             if catalog_mode != "synthetic":
                 for v in extraction.vehicles:
                     if v.is_customer_target and v.status == "active" and v.model and v.model not in models:
@@ -136,9 +137,9 @@ class ChatbotRuntime:
                             v.raw_model_mention = v.raw_model_mention or v.model
                             v.model = None
                         else:
-                            resolved = self.real_catalog.resolve_model_alias(v.model, top_k=1)
-                            if resolved:
-                                v.model = resolved[0]["model"]
+                            canonical = self.real_catalog.exact_model_alias(v.model)
+                            if canonical:
+                                v.model = canonical
             decision = decide_v3(extraction, rows, products, erp_client=self.erp)
 
         rlz_fn = realizer_fn or realize_reply
@@ -164,7 +165,6 @@ class ChatbotRuntime:
 
         quick_replies = build_line_quick_replies(decision)
 
-        # Phase 5 Shadow/Copilot Mode: draft only, do NOT send to customer automatically
         if operating_mode == "copilot":
             return {
                 "session_id": session_id,
@@ -180,12 +180,15 @@ class ChatbotRuntime:
                 "quick_replies": quick_replies,
             }
 
-        self.sessions.append_message(session_id, "assistant", draft_reply)
+        # The LINE adapter only previews an outgoing payload.
+        delivered = channel != "line"
+        if delivered:
+            self.sessions.append_message(session_id, "assistant", draft_reply)
         return {
             "session_id": session_id,
             "mode": sess["mode"],
             "operating_mode": "auto",
-            "sent_to_customer": True,
+            "sent_to_customer": delivered,
             "reply": draft_reply,
             "reply_source": reply_source,
             "verification": ver.to_dict(),
@@ -209,7 +212,10 @@ def make_handler(runtime: ChatbotRuntime):
         def _read_json(self) -> tuple[bytes, Dict[str, Any]]:
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length) if length > 0 else b"{}"
-            return raw, json.loads(raw.decode("utf-8"))
+            body = json.loads(raw.decode("utf-8"))
+            if not isinstance(body, dict):
+                raise ValueError("Expected a JSON object")
+            return raw, body
 
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return
@@ -254,7 +260,7 @@ def make_handler(runtime: ChatbotRuntime):
             parsed = urllib.parse.urlparse(self.path)
             try:
                 raw_bytes, body = self._read_json()
-            except Exception:
+            except ValueError:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_json"})
                 return
 
@@ -277,6 +283,9 @@ def make_handler(runtime: ChatbotRuntime):
 
             if parsed.path == "/webhook/line":
                 secret = os.environ.get("LINE_CHANNEL_SECRET", "")
+                if not secret:
+                    self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "line_webhook_disabled"})
+                    return
                 sig = self.headers.get("X-Line-Signature", "")
                 if not verify_line_signature(raw_bytes, sig, secret):
                     self._send_json(HTTPStatus.FORBIDDEN, {"error": "invalid_line_signature"})
@@ -288,10 +297,13 @@ def make_handler(runtime: ChatbotRuntime):
                         uid = ev.get("source", {}).get("userId", "line-anon")
                         text = ev["message"]["text"]
                         res = runtime.process_turn(session_id=f"line:{uid}", user_text=text, channel="line")
-                        line_msg: Dict[str, Any] = {"type": "text", "text": res.get("reply") or res.get("draft_reply") or ""}
-                        if res.get("quick_replies"):
-                            line_msg["quickReply"] = res["quick_replies"]
-                        outputs.append({"replyToken": ev.get("replyToken"), "messages": [line_msg], "result": res})
+                        messages = []
+                        if res.get("reply"):
+                            message = {"type": "text", "text": res["reply"]}
+                            if res.get("quick_replies"):
+                                message["quickReply"] = res["quick_replies"]
+                            messages.append(message)
+                        outputs.append({"replyToken": ev.get("replyToken"), "messages": messages, "result": res})
                 self._send_json(HTTPStatus.OK, {"status": "ok", "responses": outputs})
                 return
 
@@ -331,11 +343,19 @@ def make_handler(runtime: ChatbotRuntime):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--llm-realizer", action="store_true", help="Use the experimental second model call for wording")
+    args = parser.parse_args()
     port = int(os.environ.get("PORT", "8080"))
-    runtime = ChatbotRuntime()
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(runtime))
-    print(f"Thai Automotive Chatbot Server listening on http://127.0.0.1:{port}", flush=True)
-    server.serve_forever()
+    runtime = ChatbotRuntime(use_llm_realizer=args.llm_realizer)
+    try:
+        with ThreadingHTTPServer(("127.0.0.1", port), make_handler(runtime)) as server:
+            print(f"Thai automotive chat demo: http://127.0.0.1:{port}", flush=True)
+            server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        runtime.close()
 
 
 if __name__ == "__main__":

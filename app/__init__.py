@@ -1,1 +1,1 @@
-"""Production Neuro-Symbolic Thai Automotive Chatbot QA package."""
+"""Thai automotive chat evaluation and local staff demo."""

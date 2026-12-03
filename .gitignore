@@ -11,3 +11,4 @@ __pycache__/
 *.db-*
 *.sqlite*
 /data/sft_preview.jsonl
+/results/reruns/

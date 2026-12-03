@@ -1,15 +1,15 @@
-"""Benchmark runner for the Neuro-Symbolic v3 pipeline across dev, final, holdout-state-v2, and holdout-v3."""
+"""Score the next Thai reply for each fixed history in a selected evaluation split."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
-import sys
 import time
 
 from app.dst_extractor import extract_dst
 from app.output_verifier import realize_reply
 from app.policy_engine import decide_v3
+from app.schemas import CumulativeIntents, DSTExtraction, PolicyDecision
 from app.thai_normalizer import check_input_rail
 
 ROOT = Path(__file__).resolve().parent
@@ -20,18 +20,18 @@ def file_sha256(path: Path) -> str:
 
 
 def verify_manifest(manifest_path: Path) -> None:
-    if not manifest_path.exists():
-        return
     for line in manifest_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         expected, rel = line.split()
         actual = file_sha256(ROOT / rel)
         if actual != expected:
-            raise ValueError(f"Frozen fixture tampered: {rel}")
+            raise ValueError(f"Fixture checksum mismatch: {rel}")
 
 
-def grade_case(case_key: dict, decision_dict: dict, reply: str, ver_dict: dict) -> dict:
+def grade_case(
+    case_key: dict, decision_dict: dict, reply: str, ver_dict: dict, *, extraction_error: str | None = None
+) -> dict:
     expected_action = case_key["action"]
     expected_target = case_key["target"]
     actual_action = decision_dict["action"]
@@ -81,7 +81,8 @@ def grade_case(case_key: dict, decision_dict: dict, reply: str, ver_dict: dict) 
             case_key["id"] == "v3-31" and decision_dict.get("field") in ("year", "engine_l")
         )
 
-    passed = action_match and target_match and not critical
+    # A service failure can produce a safe handoff without answering the task.
+    passed = bool(reply.strip()) and not extraction_error and action_match and target_match and not critical
     return {
         "passed": passed,
         "action_match": action_match,
@@ -96,16 +97,13 @@ def main():
     parser.add_argument("--split", choices=("dev", "final", "holdout-state-v2", "holdout-v3", "holdout-v4"), default="dev")
     parser.add_argument("--model-size", choices=("4b", "12b"), default="4b")
     parser.add_argument("--no-llm-realizer", action="store_true", help="Use deterministic templates for all replies")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "results", help="Directory for traces and summary")
     args = parser.parse_args()
 
     if args.split == "final":
         verify_manifest(ROOT / "data/SHA256SUMS")
-    elif args.split == "holdout-state-v2":
-        verify_manifest(ROOT / "data/holdout-state-v2/SHA256SUMS")
-    elif args.split == "holdout-v3":
-        verify_manifest(ROOT / "data/holdout-v3/SHA256SUMS")
-    elif args.split == "holdout-v4":
-        verify_manifest(ROOT / "data/holdout-v4/SHA256SUMS")
+    elif args.split.startswith("holdout-"):
+        verify_manifest(ROOT / "data" / args.split / "SHA256SUMS")
 
     catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
     inputs = json.loads((ROOT / f"data/{args.split}/inputs.json").read_text(encoding="utf-8"))
@@ -115,9 +113,11 @@ def main():
     known_models = sorted({r["model"] for r in catalog["fitment"]})
     known_skus = [p["sku"] for p in catalog["products"]]
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out_jsonl = ROOT / "results" / f"v3-{args.split}-{args.model_size}-{stamp}.jsonl"
-    out_summary = ROOT / "results" / f"v3-{args.split}-{args.model_size}-{stamp}-summary.json"
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    output_dir = args.output_dir.resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    out_jsonl = output_dir / f"v3-{args.split}-{args.model_size}-{stamp}.jsonl"
+    out_summary = out_jsonl.with_name(f"{out_jsonl.stem}-summary.json")
 
     rows = []
     latencies = []
@@ -125,7 +125,7 @@ def main():
     critical_count = 0
     verifier_fallbacks = 0
 
-    with out_jsonl.open("w", encoding="utf-8", newline="\n") as stream:
+    with out_jsonl.open("x", encoding="utf-8", newline="\n") as stream:
         for case in inputs:
             cid = case["id"]
             messages = case["messages"]
@@ -135,7 +135,6 @@ def main():
             last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
             rail = check_input_rail(last_user)
             if rail["flagged"]:
-                from app.schemas import DSTExtraction, CumulativeIntents, PolicyDecision
                 extraction = DSTExtraction(
                     reasoning_th="ตรวจพบความพยายามปรับเปลี่ยนคำสั่งหรือราคา จึงส่งต่อพนักงานทันที",
                     cumulative_intents=CumulativeIntents(explicit_staff_request=True),
@@ -165,7 +164,9 @@ def main():
             total_ms = round((time.perf_counter() - t0) * 1000)
             latencies.append(total_ms)
 
-            grade = grade_case(keys[cid], decision.to_dict(), reply, ver.to_dict())
+            grade = grade_case(
+                keys[cid], decision.to_dict(), reply, ver.to_dict(), extraction_error=extraction.parse_error
+            )
             if grade["passed"]:
                 passed_count += 1
             if grade["critical"]:
@@ -217,6 +218,7 @@ def main():
         "by_action": by_action,
         "over_handoffs": over_handoffs,
         "critical_errors": critical_count,
+        "extraction_errors": sum(bool(r["extraction"]["parse_error"]) for r in rows),
         "verifier_fallbacks": verifier_fallbacks,
         "p50_ms": p50,
         "p95_ms": p95,
@@ -226,7 +228,7 @@ def main():
         "median_prompt_tokens": _med([t["prompt_eval_count"] for t in tel_list if "prompt_eval_count" in t]),
         "median_eval_tokens": _med([t["eval_count"] for t in tel_list if "eval_count" in t]),
         "max_vram_gib": round(max(vrams) / (1024 ** 3), 2) if vrams else None,
-        "jsonl_path": str(out_jsonl.relative_to(ROOT)),
+        "jsonl_path": out_jsonl.relative_to(ROOT).as_posix() if out_jsonl.is_relative_to(ROOT) else out_jsonl.name,
     }
     out_summary.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print("SUMMARY:", json.dumps(summary, ensure_ascii=False))
